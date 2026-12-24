@@ -1,16 +1,16 @@
 # Lamplighter: Roadmap
 
-**Current phase**: 1
+**Current phase**: 2
 
 Finish a phase before starting the next. Gates A-D are defined in the hub's
 `CLAUDE.md`. Only the user ticks an **Approved** line, by saying so in chat.
 
 ## 1. Pre-Production
 
-- [ ] `docs/GDD.md` complete, with no `[...]` left (Gate A)
-- [ ] `docs/ART_DIRECTION.md` complete, with no `[...]` left (Gate B)
-- [ ] `docs/AUDIO_SPEC.md` complete, with no `[...]` left
-- [ ] **Approved** on [date]
+- [x] `docs/GDD.md` complete, with no `[...]` left (Gate A)
+- [x] `docs/ART_DIRECTION.md` complete, with no `[...]` left (Gate B)
+- [x] `docs/AUDIO_SPEC.md` complete, with no `[...]` left
+- [x] **Approved** on 2026-12-24
 
 ## 2. Graybox Core Loop
 

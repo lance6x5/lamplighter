@@ -1,28 +1,73 @@
 # Lamplighter: Audio Spec
 
-**Status**: Draft, waiting for approval
+**Status**: Approved 2026-12-24
 
 All sound is synthesized with the Web Audio API.
 
 ## Direction
 
-- **Sound world:** Glass, brass, breath and wind down an empty street
+- **Sound world:** Rain on slate, glass, iron, breath and wind
 - **Key and scale:** D Dorian; tonal sounds stay in it
 - **Avoid:** Chiptune, cinematic drums
-- **Sound that informs:** The dark is heard as wind losing its high end, matched by the screen's left edge going black.
+- **Sound that informs:** The Hush is heard as the rain losing its high end behind you, matched by black fog at the screen's near edge.
 
 ## SFX Map
 
-| Event | Synthesis | Pitch | Length | Gain | Variation |
-|---|---|---|---|---|---|
-| UI click | Struck glass: sine plus 2.7x partial | D5 | 60 ms | 0.18 | none |
-| Action: jump | Band-passed noise puff | 600 Hz falling | 90 ms | 0.22 | ±6% filter |
-| Action: glide | Looped soft noise, low-pass opens with speed | 400-900 Hz | while held | 0.12 | follows speed |
-| Hit: missed roof | Low thud plus flapping noise | D2 | 220 ms | 0.45 | none |
-| Reward: lamp lit | Gas whoomp, then a two-note bell | next note of D Dorian | 320 ms | 0.40 | climbs with streak |
-| Ambient bed | Wind noise and a fifth drone | D2 + A2 | loop | 0.07 | darkens as the dark nears |
-| Win sting: new best | Five bells rising | D-F-A-C-D | 1.4 s | 0.45 | none |
-| Fail sting | Flame gutter: noise with falling flutter | falls to 80 Hz | 0.9 s | 0.45 | none |
+- **UI click**
+  - Synthesis: Struck glass: sine plus 2.7x partial
+  - Pitch: D5
+  - Length: 60 ms
+  - Gain: 0.18
+- **Action: jump**
+  - Synthesis: Band-passed noise puff
+  - Pitch: 600 Hz falling
+  - Length: 90 ms
+  - Gain: 0.22
+  - Variation: ±6% filter
+- **Action: glide**
+  - Synthesis: Looped soft noise, low-pass opens with speed
+  - Pitch: 400-900 Hz
+  - Length: while held
+  - Gain: 0.12
+  - Variation: follows speed
+- **Action: throw**
+  - Synthesis: Rushing flame, falling pitch
+  - Pitch: 900 to 300 Hz
+  - Length: 240 ms
+  - Gain: 0.30
+  - Variation: follows distance
+- **Reward: catch**
+  - Synthesis: Glass ring and a breath of flame
+  - Pitch: A4
+  - Length: 180 ms
+  - Gain: 0.32
+- **Hit: missed roof**
+  - Synthesis: Low thud plus flapping noise
+  - Pitch: D2
+  - Length: 220 ms
+  - Gain: 0.45
+- **Reward: lamp lit**
+  - Synthesis: Gas whoomp, then a two-note bell
+  - Pitch: next note of D Dorian
+  - Length: 320 ms
+  - Gain: 0.40
+  - Variation: climbs with streak
+- **Ambient bed**
+  - Synthesis: Wind noise and a fifth drone
+  - Pitch: D2 + A2
+  - Length: loop
+  - Gain: 0.07
+  - Variation: darkens as the dark nears
+- **Win sting: new best**
+  - Synthesis: Five bells rising
+  - Pitch: D-F-A-C-D
+  - Length: 1.4 s
+  - Gain: 0.45
+- **Fail sting**
+  - Synthesis: Flame gutter: noise with falling flutter
+  - Pitch: falls to 80 Hz
+  - Length: 0.9 s
+  - Gain: 0.45
 
 ## Mix and Behavior
 

@@ -1,10 +1,10 @@
 # Lamplighter
 
-- **Genre**: one-button rooftop runner
-- **Pitch**: Glide across a drowned-in-dark city lighting street lamps, spending your own flame to hold the night back.
+- **Genre**: third-person rooftop runner
+- **Pitch**: Run the wet rooftops of a blacked-out city, throw your flame ahead to light its lamps, and catch it again before the dark catches you.
 - **Target**: 60 FPS; logical resolution 1280x720, scaled to fit with crisp `devicePixelRatio`
-- **Platforms**: desktop and mobile browsers; input: keyboard, mouse, touch (one button)
-- **Stack**: zero-build HTML5, Canvas 2D, vanilla JavaScript modules, CSS
+- **Platforms**: desktop and mobile browsers; input: keyboard, mouse, touch
+- **Stack**: zero-build HTML5, WebGL with Three.js from `vendor/three/`, vanilla JavaScript modules, CSS
 - **Deploy target**: GitHub Pages or Cloudflare Pages (not chosen yet); live URL: none yet
 
 ## Run
@@ -26,11 +26,12 @@ browsers block JavaScript modules on `file://`.
 | `styles/` | CSS for menus and HUD |
 | `src/main.js` | Boot and the fixed-timestep loop |
 | `src/sim/` | Rules and state; no DOM, canvas or audio |
-| `src/render/` | Drawing, camera, particles, screen shake |
+| `src/render/` | 3D scene, materials, camera, particles, screen shake |
 | `src/audio/` | Web Audio synthesis and mixing |
 | `src/input/` | Keyboard, mouse and touch, turned into actions; input buffer |
 | `src/ui/` | Title, pause, settings, game over, HUD |
 | `data/` | Tuning values; none hardcoded in `src/` |
+| `vendor/three/` | Three.js, pinned version, with its MIT license; never edited |
 | `assets/` | Fonts and art, with their licenses |
 | `tests/smoke.py` | Playwright: start, play, pause, retry |
 | `production/qa/evidence/` | Screenshots kept from QA runs |

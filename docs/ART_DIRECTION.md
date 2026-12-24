@@ -1,66 +1,127 @@
 # Lamplighter: Art Direction
 
-**Status**: Draft, waiting for approval
+**Status**: Approved 2026-12-24
 
-Gate B: no rendering code until this is approved. See [style-frame.html](style-frame.html)
-for the look in motion. It is a mockup for approval; none of it moves into `src/`.
+Gate B: no rendering code until this is approved. See [style-frame.html](style-frame.html) for the look in motion. It is a mockup for approval; none of it moves into `src/`.
 
 ## Visual Theme
 
-- **In one sentence:** A tall crooked city at midnight in deep fog, lit only where you have been.
+- **In one sentence:** A real port city at midnight in the rain, lit only where you have been.
 - **Mood:** Hushed, brave, warm
-- **References:** Aquatint etchings for grainy fog; Lotte Reiniger's cut-paper films for black silhouettes with one light behind them; gas-lamp glass for the bloom
-- **Avoid:** Generic purple dusk skyline, neon signs, a cute mascot with a lantern
-- **Shape language:** The lamplighter is a slim dark figure under a pale domed cloak, always holding a bright lantern. Threats are ragged, wide and carry no light.
+- **References:** Photographs of Victorian streets after rain; Atkinson Grimshaw's moonlit docks for fog and wet light; stage lighting with one warm key and one cold fill
+- **Avoid:** Purple fantasy skyline, neon, a cute mascot, clean plastic surfaces
+- **Shape language:** Wren is a narrow figure with one wide shape, the cloak. Threats are tall, hooded and carry no light. Roofs are all slopes; anything flat is safe.
 
 ## Color Palette
 
-Six colors, and no others. Tints come from opacity or lighting on these.
+Six key colors. Lights, characters, effects and HUD use only these. Real materials vary around them as light falls on them, and no new hue is added.
 
-| Role | Hex | Used for | Contrast against background |
-|---|---|---|---|
-| Background | `#0B1230` | The darkest areas | n/a |
-| Midground | `#2A3A6B` | Far rooftops, fog bands | 1.7:1, low on purpose |
-| Foreground | `#E9E2CF` | Text, roof edges in light, the cloak's lining | 14.2:1 |
-| Interactive / danger | `#9B7BE8` | Snuffers and the leading edge of the dark | 5.6:1 |
-| Accent / reward | `#FFB13D` | Flame, lit lamps, score | 10.2:1 |
-| Ember | `#E2622B` | Low flame, sparks, lamp falloff | 5.3:1 |
+- **Background**
+  - Hex: `#0B1422`
+  - Used for: The darkest areas
+- **Midground**
+  - Hex: `#34466A`
+  - Used for: Fog, slate and sky at distance
+  - Contrast against background: 2.0:1, low on purpose
+- **Foreground**
+  - Hex: `#EDE4D3`
+  - Used for: Text, moonlit edges
+  - Contrast against background: 14.6:1
+- **Interactive / danger**
+  - Hex: `#A98BFF`
+  - Used for: Snuffers' eyes, the Hush's leading edge
+  - Contrast against background: 6.9:1
+- **Accent / reward**
+  - Hex: `#FFB452`
+  - Used for: Flame, lit lamps, windows
+  - Contrast against background: 10.5:1
+- **Oxblood**
+  - Hex: `#B4483A`
+  - Used for: Wren's cloak, brick in lamp light
+  - Contrast against background: 3.5:1
 
 - Danger and reward also differ in shape or motion, never in color alone.
 - Squint test: in a blurred grayscale screenshot, the player and threats still stand out.
 
 ## Layering & Atmosphere
 
-| Layer, back to front | Content | Parallax | Treatment |
-|---|---|---|---|
-| Sky / far | Fog gradient, faint moon smear | 0.08 | Grain at 5% |
-| Midground | Two rows of leaning rooftops and chimneys | 0.25 and 0.5 | Lighter with distance |
-| Play field | Roofs, lamps, embers | 1.0 | Near-black shapes rimmed by lamp light |
-| Foreground | Passing chimneys and wires | 1.4 | Blurred, below the player's line |
-| Overlay | Vignette that tightens as flame drops, grain | fixed | The flame meter is the light itself |
+- **Sky**
+  - Content: Moving clouds lit by a full moon
+  - Treatment: Shader; one draw
+- **City**
+  - Content: Domes and spires dissolving in fog
+  - Depth: true 3D
+  - Treatment: Plain shapes; the fog carries the depth
+- **Play field**
+  - Content: Houses, walkways, lamps
+  - Depth: true 3D
+  - Treatment: Full materials and shadows
+- **Air**
+  - Content: Rain, chimney smoke, sparks
+  - Depth: true 3D
+  - Treatment: Instanced
+- **Screen**
+  - Content: Vignette that tightens as flame drops, fine film grain
+  - Depth: fixed
+  - Treatment: The light itself is the flame meter
 
-- **Light:** Only fire gives light. Each lit lamp throws a warm cone downward and rims nearby roof edges; the player's glow radius equals remaining flame.
-- **Ambient motion:** Fog bands drift against the run; 20 embers rise from lit lamps
-- **Texture:** Aquatint noise on sky and fog; vertical scratches on roofs
+- **Light:** A cold moon from behind and ahead, so every wet roof has a bright edge. Each lit lamp adds one warm light; the nearest three cast on the scene and one casts shadows.
+- **Ambient motion:** Clouds cross the moon; gutters drip; windows light one by one after a lamp does
+- **Texture:** All surfaces share one procedural set: color, bump and wetness come from the same height map
 
-## Sprite/Procedural Rendering Style
+## 3D Rendering Style
 
-- **Method:** Procedural Canvas silhouettes
-- **Line and edge:** No outlines; a 2 px warm rim on edges facing light
-- **Shading:** Two tones plus rim
-- **Scale:** Player 64 px tall at 1280x720
-- **Performance:** noise and textures are drawn once to an offscreen canvas, then reused
+- **Method:** WebGL through Three.js (MIT license), kept in the repo at `vendor/three/` so the game has no build step and no outside server. Models are built in code; no downloaded 3D files.
+- **Realism means:** believable proportions, physically based materials, one clear light source, and wear on everything. It does not mean photographs or scanned people.
+- **Faces:** covered or too far to read, by design. Hood, helmet or window. Character comes from posture and movement.
+- **Camera:** Behind and above Wren, 50° lens on desktop and wider on phones. It drops lower at speed and turns to follow a thrown flame.
+- **Scale:** Wren is 1.75 m tall; houses are 13-16 m; street width 16 m
+- **Finish:** filmic tone mapping, soft glow on real light sources only, light grain
+
+- **Slate roofs**
+  - Look: Wet, dark, overlapping tiles with moss
+  - Roughness: 0.24-0.6, shiniest where rain runs
+- **Brick**
+  - Look: Uneven, sooty, mortar set back
+  - Roughness: 0.7-0.95
+- **Timber walkways**
+  - Look: Worn planks, slightly out of line
+  - Roughness: 0.35-0.8, wet on top
+- **Cloak**
+  - Look: Heavy wool that hangs, folds and fills with air
+  - Roughness: 0.8-1
+- **Lamps**
+  - Look: Painted iron, thin glass, a real flame shape
+  - Roughness: 0.3-0.6
+
+**Performance budget** (to be proven in Phase 2 on a real phone)
+
+| | Desktop | Phone |
+|---|---|---|
+| Draw calls | 400 | 150 |
+| Triangles | 900,000 | 250,000 |
+| Shadow maps | 2 at 2048 px | 1 at 1024 px |
+| Pixel ratio | up to 1.5 | up to 1.25 |
+| Glow and focus passes | on | glow only |
+
+- Repeated objects are instanced or merged, and textures are generated once at load.
+- If frames drop below 50 FPS for 2 s, quality steps down in this order: focus blur, shadows, rain and dust, pixel ratio. The rules of the game never change.
+- Without WebGL, the page says so in plain words.
 
 ## Typography
 
-| Use | Font | Weight and size | Source and license |
-|---|---|---|---|
-| Display | Almendra | 700, 176 px title | Google Fonts, SIL Open Font License; self-host in `assets/fonts/` |
-| HUD | Alegreya Sans | 700, 28 px, tabular numbers | Google Fonts, SIL Open Font License; self-host in `assets/fonts/` |
+- **Display**
+  - Font: Almendra
+  - Weight and size: 700, 176 px title
+  - Source and license: Google Fonts, SIL Open Font License; self-host in `assets/fonts/`
+- **HUD**
+  - Font: Alegreya Sans
+  - Weight and size: 700, 28 px, tabular numbers
+  - Source and license: Google Fonts, SIL Open Font License; self-host in `assets/fonts/`
 
 ## Animation/Juice Spec
 
-- **Direction of the world:** Right. Everything new arrives from the right; only the dark comes from the left, so its direction alone means danger.
+- **Direction of the world:** Forward, into the city. Only the Hush comes from behind, so anything entering from the screen's near edge means danger.
 - **Cause first:** every reaction starts on the frame that causes it, never shortly after.
 - **Weight:** heavy things recoil slowly and small ones snap.
 - **Stillness:** a short pause sits between the biggest action and its result.
@@ -68,26 +129,47 @@ Six colors, and no others. Tints come from opacity or lighting on these.
 - **Trails:** blur and echoes follow real speed, and are gone when motion stops.
 - **Glow:** at most 45% opacity, darker and richer than the thing it surrounds.
 
-| Moment | Motion | Shake | Hit-stop | Particles | Popup |
-|---|---|---|---|---|---|
-| Jump | Stretch 1.15 tall, 90 ms | none | none | 6 dust | none |
-| Light a lamp | Flare to 1.4, settles in 260 ms | 2 px, 80 ms | 50 ms | 14 sparks | +score, rises and fades |
-| Missed roof | Cloak inverts in the updraft | 6 px, 180 ms | 80 ms | 20 ash | -25 beside the flame |
-| Streak of 10 | Every lit lamp behind flares in a chain, 40 ms apart | none | none | sparks along the street | street length |
-| Loss | Flame shrinks to a point, 0.4 s of stillness, then dark | none | 150 ms | one thread of smoke | none |
+- **Jump**
+  - Motion: Knees drive up, cloak fills, water kicks off the boots
+  - Particles: 6 drops
+- **Throw**
+  - Motion: The lantern snaps forward; the world cools as light leaves
+  - Particles: 12 sparks along the arc
+- **Light a lamp**
+  - Motion: Flame catches, glass flares, roofs warm outward
+  - Shake: 2 px, 80 ms
+  - Hit-stop: 50 ms
+  - Particles: 14 sparks
+  - Popup: +score, rises and fades
+- **Catch the flame**
+  - Motion: Lantern swings back; warm light returns in 120 ms
+  - Hit-stop: 30 ms
+  - Particles: 8 sparks
+- **Missed roof**
+  - Motion: The line bends and throws Wren up
+  - Shake: 6 px, 180 ms
+  - Hit-stop: 80 ms
+  - Particles: water and slate chips
+  - Popup: -25 beside the flame
+- **Great Lamp**
+  - Motion: 0.6 s of stillness, then light sweeps the whole quarter
+  - Shake: 3 px, 300 ms
+  - Hit-stop: 120 ms
+  - Particles: sparks over every roof
+- **Loss**
+  - Motion: The flame shrinks to a point, 0.4 s of stillness, then dark
+  - Hit-stop: 150 ms
+  - Particles: one thread of smoke
 
-- **Between screens:** The flame. On the title it lights the logo; pressing start drops it into the lamplighter's lantern, and on game over it is the retry button. No crossfades.
+- **Between screens:** The flame. On the title it burns in the lantern; starting carries it onto the roof, and on game over it is the retry button. No crossfades.
 - **UI transitions:** 150-250 ms, fast start and soft stop; they never delay a retry
-- **Reduced motion:** no shake, flashes, slow motion or parallax; fades replace movement
+- **Reduced motion:** no shake, flashes, slow motion or camera swing; fades replace movement
 
-These motion rules adapt HeyGen's Apache-2.0 `hyperframes-animation` and
-`motion-doctrine` skills from scripted video to interactive play.
+These motion rules adapt HeyGen's Apache-2.0 `hyperframes-animation` and `motion-doctrine` skills from scripted video to interactive play.
 
 ## Screens
 
-| Screen | How it belongs to the game world |
-|---|---|
-| Title | The flame lights the title from below; the city is dark behind it |
-| Pause | Fog closes in; the flame stays lit beside the menu |
-| Settings | A lamp post: volume is the height of its flame |
-| Game over | Your whole lit street, zoomed out, with its length |
+- **Title:** Wren on the walkway, back turned, lantern raised over the dark city
+- **Pause:** Rain hangs still; the menu is painted on a shop sign
+- **Settings:** Volume is the height of a lamp flame
+- **Game over:** The street you lit, seen from above
