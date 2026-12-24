@@ -1,0 +1,32 @@
+:root { --bg: #0b1422; --fg: #ede4d3; --fire: #ffb452; --hush: #a98bff; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--fg); font: 600 16px/1.4 "Trebuchet MS", sans-serif; }
+canvas, #ui, .shade, .screen { position: fixed; inset: 0; width: 100%; height: 100%; }
+canvas { display: block; touch-action: none; }
+#ui { pointer-events: none; user-select: none; -webkit-user-select: none; }
+[hidden] { display: none !important; }
+
+.shade { background: radial-gradient(ellipse at 50% 45%, transparent 35%, #04060c 100%); opacity: 0; }
+.hud { position: absolute; top: max(16px, env(safe-area-inset-top)); left: 16px; right: 80px; display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: start; font-variant-numeric: tabular-nums; text-shadow: 0 1px 6px var(--bg); }
+.hud > div { min-width: 128px; }
+.hud .end { margin-left: auto; text-align: right; }
+.bar { width: 128px; height: 8px; margin-top: 4px; border-radius: 4px; background: rgb(237 228 211 / .25); overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--fire); transform-origin: left; }
+.bar.hush i { background: var(--hush); }
+.warn { color: var(--hush); }
+.tip { position: absolute; left: 16px; right: 16px; top: 24%; text-align: center; font-size: 20px; text-shadow: 0 1px 8px var(--bg); }
+
+button { pointer-events: auto; min-height: 48px; min-width: 48px; padding: 8px 24px; border: 1px solid var(--fg); border-radius: 4px; background: rgb(11 20 34 / .75); color: var(--fg); font: inherit; cursor: pointer; touch-action: manipulation; }
+button.main { background: var(--fire); border-color: var(--fire); color: var(--bg); }
+button:focus-visible { outline: 3px solid var(--fg); outline-offset: 3px; }
+.pause { position: absolute; right: 16px; top: max(16px, env(safe-area-inset-top)); padding: 0; }
+.throw { position: absolute; right: 24px; bottom: max(120px, env(safe-area-inset-bottom)); width: 88px; height: 88px; border-radius: 50%; padding: 0; }
+.throw:disabled { opacity: .4; }
+@media (hover: hover) and (pointer: fine) and (not (any-pointer: coarse)) { .throw { display: none; } }
+
+.screen { display: grid; place-content: center; justify-items: center; gap: 16px; padding: 24px; text-align: center; background: rgb(11 20 34 / .72); pointer-events: auto; }
+.screen h1 { margin: 0; font-size: clamp(36px, 9vw, 72px); line-height: 1.05; }
+.screen p { margin: 0; max-width: 44ch; }
+.row { display: flex; flex-wrap: wrap; gap: 8px 16px; justify-content: center; }
+.keys { display: grid; grid-template-columns: auto auto; gap: 4px 16px; margin: 0; text-align: left; }
+.keys dt { text-align: right; } .keys dd { margin: 0; font-weight: 400; }

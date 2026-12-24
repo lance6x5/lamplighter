@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Lamplighter</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./styles/main.css">
+  <script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js" } }</script>
+</head>
+<body>
+  <canvas id="game" aria-label="Lamplighter game view"></canvas>
+  <div id="ui"></div>
+  <noscript>Lamplighter needs JavaScript.</noscript>
+  <script>
+    // A dropped file would leave a blank page: try again twice, then say so.
+    function loadFailed() {
+      const tries = Number(sessionStorage.getItem('loadTries')) || 0;
+      sessionStorage.setItem('loadTries', tries < 2 ? tries + 1 : 0);
+      if (tries < 2) location.reload();
+      else document.getElementById('ui').textContent = 'Lamplighter could not load. Reload the page to try again.';
+    }
+  </script>
+  <script type="module" src="./src/main.js" onerror="loadFailed()"></script>
+</body>
+</html>

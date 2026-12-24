@@ -14,10 +14,10 @@ Finish a phase before starting the next. Gates A-D are defined in the hub's
 
 ## 2. Graybox Core Loop
 
-- [ ] Core loop playable from start to loss to retry, with plain shapes
+- [x] Core loop playable from start to loss to retry, with plain shapes
 - [ ] Controls feel immediate; buffer and hitbox values tuned by play (Gate A)
-- [ ] Fixed timestep or clamped `dt`; simulation separate from rendering, audio and input (Gate D)
-- [ ] `tests/smoke.py` passes: start, play, pause, retry
+- [x] Fixed timestep or clamped `dt`; simulation separate from rendering, audio and input (Gate D)
+- [x] `tests/smoke.py` passes: start, play, pause, retry
 - [ ] It is fun without art. If not, change the design before going on
 - [ ] **Approved** on [date]
 

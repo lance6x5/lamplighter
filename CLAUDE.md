@@ -12,11 +12,11 @@
 From this folder:
 
 ```powershell
-python -m http.server 8000
+python -m http.server 8000 --protocol HTTP/1.1
 ```
 
 Then open http://localhost:8000. Opening `index.html` from disk does not work:
-browsers block JavaScript modules on `file://`.
+browsers block JavaScript modules on `file://`. The protocol option stops dropped files on Windows.
 
 ## Folder Map
 
@@ -33,6 +33,7 @@ browsers block JavaScript modules on `file://`.
 | `data/` | Tuning values; none hardcoded in `src/` |
 | `vendor/three/` | Three.js, pinned version, with its MIT license; never edited |
 | `assets/` | Fonts and art, with their licenses |
+| `tests/run_rules.py` | Rule tests, run in a browser because Node is not installed |
 | `tests/smoke.py` | Playwright: start, play, pause, retry |
 | `production/qa/evidence/` | Screenshots kept from QA runs |
 | `docs/` | GDD, art direction, audio spec, roadmap |

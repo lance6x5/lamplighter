@@ -2,6 +2,8 @@
 
 **Status**: Approved 2026-12-24
 
+**Changed since approval, to be judged in play:** tall lamps only a throw can light; the 3 s flame wait starts on landing; score is earned per lamp; lighting a lamp never ends a run; a Throw button replaces the upward swipe; ember supply is set; lamps passed during a rescue are not counted.
+
 Gate A: no gameplay code until this is approved.
 
 ## Core Loop
@@ -38,7 +40,7 @@ Vesper is a rain-soaked port city of slate, brick and timber walkways. Nine nigh
 
 - **First thrill:** the first lamp is thrown at within 8 s of starting.
 - **A choice every few seconds:** carry the flame safely, or throw it for two or three lamps at once.
-- **The city answers:** a lit street stays lit. Its neighbor lays a plank, rings a bell or opens a skylight on every later run.
+- **The city answers:** a finished street stays lit in the scenery, and each run lights its own lamps. Its neighbor lays a plank, rings a bell or opens a skylight on every later run.
 - **A finish line:** each district ends in a Great Lamp climb, and the whole quarter lights in one sweep.
 
 ## Player Fantasy
@@ -51,15 +53,15 @@ Vesper is a rain-soaked port city of slate, brick and timber walkways. Nine nigh
 
 - **Steer**
   - Keyboard / mouse: A and D, or arrows
-  - Touch: Drag left or right
+  - Touch: Left half of the screen, drag
   - Response: Body leans at once; 5 m/s sideways
 - **Jump, then glide**
   - Keyboard / mouse: Space, held in the air
-  - Touch: Tap, then hold
+  - Touch: Right half of the screen, tap, then hold
   - Response: Boots leave the roof on the next frame; the cloak fills within 60 ms
 - **Throw flame**
   - Keyboard / mouse: Click, or E
-  - Touch: Swipe up toward a lamp
+  - Touch: Throw button, 88 px; it picks the ringed lamp
   - Response: The flame leaves the lantern on the next frame, along a faint arc
 - **Pause**
   - Keyboard / mouse: Esc or P
@@ -90,7 +92,7 @@ Tuning values live in `data/`. These are starting points, to be adjusted by play
   - Start: 22 m
   - Notes: Locks to a lamp within 6° of the aim
 - **Flame wait**
-  - Start: 3 s
+  - Start: 3 s after landing
   - Notes: How long a thrown flame lasts before it returns, costing 20
 - **Lamp reach**
   - Start: 1.5 m
@@ -133,9 +135,11 @@ Tuning values live in `data/`. These are starting points, to be adjusted by play
 - **Speed** `v = min(14, base + 0.2 × lamps^0.8)` m/s, with a base of 7.2, 7.8, 8.4, 9.0 and 10.2 for the five districts. At 40 lamps in the first: 7.2 + 0.2 × 19.1 = 11.0 m/s.
 - **Largest gap** `0.8 × v × 1.3 s`, where 1.3 s is a full jump and glide back to roof height. At 7.2 m/s that is 7.5 m; at 14 m/s it is 14.6 m. Every generated gap is at or below it.
 - **Gap without the flame** `0.8 × v × 0.69 s`: 4.0 m at 7.2 m/s. A wider gap always has a plank or awning beside it.
-- **Flame** `-2 per s`, `-12 per lamp`, `+6 per ember`, clamped to 0-100. A thrown flame pays 12 for the first lamp and 6 for each one after.
+- **Flame** `-2 per s`, `-12 per lamp`, `+6 per ember`, clamped to 0-100. A thrown flame pays 12 for the first lamp and 6 for each one after. Lighting never takes the last point; drain, falls and a lost flame can.
 - **Hush** lead starts at 8 s, shrinks by `0.25 + 0.003 × t` s per s (capped at 0.6, doubled while the flame is away), and grows 1.2 s per lamp, up to 8 s.
-- **Score** `10 × lamps × streak`, where streak rises by 0.1 per lamp in a row and resets when one is missed.
+- **Score** each lamp pays `10 × streak`, where streak starts at 1, rises by 0.1 per lamp in a row and resets when one is missed. Points already earned stay.
+- **Tall lamps** about two in every three-lamp line stand too high to touch and only a thrown flame lights them. The last lamp of a line is always on the path, so the flame can be caught.
+- **Embers** one per 10 m in the first two districts, 11 m in the next two and 12 m on Bell Hill.
 
 **Pacing:** Every 30 s a square gives a flat, ember-rich stretch. Each district ends with a 10 s climb to the Great Lamp, where the Hush holds back.
 
@@ -163,7 +167,7 @@ Tuning values live in `data/`. These are starting points, to be adjusted by play
 
 - [ ] A new player understands the goal within 10 seconds, without a text wall
 - [ ] Retry returns control within 100 ms
-- [ ] Ten runs that light no lamps all end between 25 and 40 s
+- [ ] Ten runs that light no lamps, throw nothing and never fall all end between 25 and 40 s
 - [ ] No gap exceeds its formula across 10,000 seeded roofs, with and without the flame
 - [ ] The flame leaves the lantern within one frame of the input
 - [ ] First-time players throw the flame within 30 s without being told twice
