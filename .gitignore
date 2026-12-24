@@ -1,0 +1,26 @@
+# Session state
+.claude/handoff.md
+.claude/settings.local.json
+.claude/agent-memory/
+.claude/worktrees/
+production/session-state/
+production/session-logs/
+
+# Build and tools
+node_modules/
+dist/
+__pycache__/
+*.pyc
+.wrangler/
+
+# Raw exports
+raw/
+
+# Secrets
+.env
+.env.*
+
+# OS and editor
+.DS_Store
+Thumbs.db
+.vscode/
