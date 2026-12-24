@@ -1,4 +1,4 @@
-# [Game Title]: Roadmap
+# Lamplighter: Roadmap
 
 **Current phase**: 1
 
@@ -42,7 +42,7 @@ Finish a phase before starting the next. Gates A-D are defined in the hub's
 - [ ] Smoke test passes on the release build, with zero console errors (Gate D)
 - [ ] Gates A, B and C re-checked on the release build
 - [ ] `/unslop` on all text, `/ui-rules` on all screens, `/simplify` on code
-- [ ] Holds 60 FPS on [a mid-range phone]
+- [ ] Holds 60 FPS on a mid-range phone
 - [ ] Works from a subpath; font and asset licenses recorded
 - [ ] **Approved for release** on [date]
 - [ ] Deployed; live URL tested and added to `CLAUDE.md`

@@ -1,11 +1,11 @@
-# [Game Title]
+# Lamplighter
 
-- **Genre**: [genre]
-- **Pitch**: [one sentence: what you do, and why it is hard to stop]
-- **Target**: 60 FPS; logical resolution [1280x720], scaled to fit with crisp `devicePixelRatio`
-- **Platforms**: desktop and mobile browsers; input: [keyboard, mouse, touch]
+- **Genre**: one-button rooftop runner
+- **Pitch**: Glide across a drowned-in-dark city lighting street lamps, spending your own flame to hold the night back.
+- **Target**: 60 FPS; logical resolution 1280x720, scaled to fit with crisp `devicePixelRatio`
+- **Platforms**: desktop and mobile browsers; input: keyboard, mouse, touch (one button)
 - **Stack**: zero-build HTML5, Canvas 2D, vanilla JavaScript modules, CSS
-- **Deploy target**: [GitHub Pages | Cloudflare Pages], live URL: [none yet]
+- **Deploy target**: GitHub Pages or Cloudflare Pages (not chosen yet); live URL: none yet
 
 ## Run
 

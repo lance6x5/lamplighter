@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lamplighter: style frame</title>
+<!-- Mockup for approving the art direction. Not game code: nothing here moves into src/. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@700&family=Almendra:wght@700&display=swap">
+<style>
+  html, body { margin: 0; height: 100%; background: #0B1230; color: #E9E2CF; }
+  body { display: grid; grid-template-rows: 1fr auto; font: 600 16px "Alegreya Sans", sans-serif; }
+  .stage { min-height: 0; display: grid; place-items: center; }
+  canvas { display: block; }
+  nav { display: flex; gap: 8px; justify-content: center; padding: 8px 16px 16px; }
+  button { min-height: 44px; padding: 0 16px; border: 1px solid #E9E2CF; border-radius: 4px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+  button[aria-pressed="true"] { background: #E9E2CF; color: #0B1230; }
+  button:focus-visible { outline: 3px solid #FFB13D; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<div class="stage"><canvas id="c" role="img" aria-label="A cloaked lamplighter glides between rooftops, lit street lamps glowing amber behind"></canvas></div>
+<nav aria-label="View"><button id="play" aria-pressed="true">Gameplay</button><button id="title" aria-pressed="false">Title screen</button></nav>
+<script>
+const W = 1280, H = 720, TAU = Math.PI * 2;
+const cv = document.getElementById('c'), g = cv.getContext('2d'), q = new URLSearchParams(location.search);
+const DISPLAY = '700 $px "Almendra"', HUD = '700 $px "Alegreya Sans"';
+const P = {"bg": "#0B1230", "mid": "#2A3A6B", "fg": "#E9E2CF", "dan": "#9B7BE8", "acc": "#FFB13D", "emb": "#E2622B"};
+let view = q.get('view') || 'play';
+const rnd = n => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+const mod = (a, b) => ((a % b) + b) % b, lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const out = k => 1 - Math.pow(1 - clamp(k), 4);
+const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const A = (h, a) => `rgba(${rgb(h)},${a})`;
+const mix = (a, b, k) => `rgb(${rgb(a).map((v, i) => Math.round(lerp(v, rgb(b)[i], k)))})`;
+function glow(x, y, r, c, a) { const s = g.createRadialGradient(x, y, 0, x, y, r); s.addColorStop(0, A(c, a)); s.addColorStop(.4, A(c, a * .35)); s.addColorStop(1, A(c, 0)); g.fillStyle = s; g.fillRect(x - r, y - r, r * 2, r * 2); }
+function vgrad(stops, y0 = 0, y1 = H) { const s = g.createLinearGradient(0, y0, 0, y1); stops.forEach(([k, c]) => s.addColorStop(k, c)); return s; }
+function poly(pts, close = true) { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); if (close) g.closePath(); }
+function disc(x, y, r) { g.beginPath(); g.arc(x, y, r, 0, TAU); }
+function text(s, x, y, size, c, align = 'left', font = HUD) { g.font = font.replace('$', size); g.textAlign = align; g.textBaseline = 'alphabetic'; g.fillStyle = c; g.fillText(s, x, y); }
+const grain = document.createElement('canvas'); grain.width = grain.height = 256;
+{ const n = grain.getContext('2d'), d = n.createImageData(256, 256); for (let i = 0; i < 65536; i++) { const v = rnd(i) * 255; d.data.set([v, v, v, 255], i * 4); } n.putImageData(d, 0, 0); }
+function finish(vig, gr) {
+  const s = g.createRadialGradient(W / 2, H / 2, 300, W / 2, H / 2, 780); s.addColorStop(0, A(P.bg, 0)); s.addColorStop(1, A(P.bg, vig)); g.fillStyle = s; g.fillRect(0, 0, W, H);
+  g.save(); g.globalAlpha = gr; g.globalCompositeOperation = 'overlay'; g.fillStyle = g.createPattern(grain, 'repeat'); g.fillRect(0, 0, W, H); g.restore();
+}
+function size() {
+  const box = document.querySelector('.stage').getBoundingClientRect(), k = Math.min(box.width / W, box.height / H), d = window.devicePixelRatio || 1;
+  cv.style.width = W * k + 'px'; cv.style.height = H * k + 'px'; cv.width = Math.round(W * k * d); cv.height = Math.round(H * k * d);
+}
+
+const PER = 500, ROOF = 310, PX = 730;
+const roofY = i => 505 + rnd(i * 3 + 1) * 70;
+function row(scroll, w, base, amp, col, seed) {
+  const o = Math.floor(scroll / w);
+  for (let i = o - 1; i < o + W / w + 2; i++) {
+    const x = i * w - scroll, h = base - rnd(i + seed) * amp, lean = (rnd(i + seed + 9) - .5) * 26, bw = w * (.8 + rnd(i + seed + 4) * .35);
+    g.fillStyle = col; poly([[x, H], [x + lean, h + 46], [x + lean + bw * .3, h], [x + lean + bw * .72, h - 8], [x + lean + bw, h + 40], [x + bw, H]]); g.fill();
+    g.fillRect(x + lean + bw * .56, h - 40 - rnd(i + seed + 2) * 26, 13, 60); g.fillRect(x + lean + bw * .56 - 3, h - 44 - rnd(i + seed + 2) * 26, 19, 6);
+    if (rnd(i + seed + 6) > .6) { g.fillRect(x + lean + bw * .2, h - 58, 24, 100); poly([[x + lean + bw * .2 - 5, h - 56], [x + lean + bw * .2 + 12, h - 120], [x + lean + bw * .2 + 29, h - 56]]); g.fill(); }
+  }
+}
+function lamp(x, y, lit) {
+  if (lit) { glow(x, y - 128, 360, P.emb, .45); glow(x, y - 128, 170, P.acc, .45);
+    const s = g.createLinearGradient(0, y - 120, 0, y + 6); s.addColorStop(0, A(P.acc, .34)); s.addColorStop(1, A(P.acc, .03)); g.fillStyle = s; poly([[x - 12, y - 120], [x + 12, y - 120], [x + 92, y], [x - 92, y]]); g.fill(); }
+  g.fillStyle = P.bg; g.fillRect(x - 3, y - 108, 6, 108); g.fillRect(x - 11, y - 10, 22, 10); g.fillRect(x - 7, y - 60, 14, 5);
+  poly([[x - 11, y - 108], [x + 11, y - 108], [x + 17, y - 142], [x - 17, y - 142]]); g.fillStyle = lit ? P.acc : mix(P.bg, P.mid, .8); g.fill(); g.strokeStyle = P.bg; g.lineWidth = 3; g.stroke();
+  poly([[x - 21, y - 142], [x + 21, y - 142], [x + 5, y - 160], [x - 5, y - 160]]); g.fillStyle = P.bg; g.fill();
+  if (lit) { g.fillStyle = P.fg; g.beginPath(); g.ellipse(x, y - 122, 4, 10, 0, 0, TAU); g.fill(); }
+}
+function scene(t, title) {
+  const sc = t * 235;
+  g.fillStyle = vgrad([[0, P.bg], [.45, mix(P.bg, P.mid, .55)], [.8, mix(P.mid, P.fg, .12)], [1, P.mid]]); g.fillRect(0, 0, W, H);
+  glow(980, 150, 260, P.fg, .13); g.fillStyle = A(P.fg, .5); disc(980, 150, 34); g.fill(); g.fillStyle = mix(P.bg, P.mid, .42); disc(993, 141, 31); g.fill();
+  row(sc * .08, 150, 420, 130, mix(P.bg, P.mid, .92), 40);
+  g.fillStyle = vgrad([[0, A(P.mid, 0)], [1, A(P.mid, .75)]], 330, 620); g.fillRect(0, 330, W, 390);
+  row(sc * .28, 210, 480, 150, mix(P.bg, P.mid, .55), 90);
+  for (let b = 0; b < 4; b++) { const y = 400 + b * 62, x = mod(b * 430 - sc * (.12 + b * .06), W + 1100) - 700; g.save(); g.translate(x + 350, y); g.scale(1, .085); glow(0, 0, 480, P.fg, .17); g.restore(); }
+  const wx = sc + PX, i0 = Math.floor(sc / PER);
+  for (let i = i0 - 1; i < i0 + 4; i++) {
+    const x = i * PER - sc, y = roofY(i), lx = x + 170, lit = title ? false : lx < PX + 6;
+    g.fillStyle = P.bg; poly([[x - 14, y], [x + ROOF + 14, y], [x + ROOF - 6, y + 24], [x + ROOF - 6, H], [x + 6, H], [x + 6, y + 24]]); g.fill();
+    g.strokeStyle = A(P.mid, .8); g.lineWidth = 1.5; for (let k = 0; k < 10; k++) { g.beginPath(); g.moveTo(x + 6 + k * 32, y + 2); g.lineTo(x + 14 + k * 31, y + 22); g.stroke(); }
+    for (let k = 0; k < 5; k++) if (rnd(i * 17 + k) > .5) { g.fillStyle = A(lit ? P.emb : P.mid, .6); g.fillRect(x + 44 + k * 58, y + 62 + (k % 2) * 48, 16, 26); }
+    g.fillStyle = P.bg; g.fillRect(x + 250, y - 46, 26, 48); g.fillRect(x + 246, y - 50, 34, 7);
+    lamp(lx, y, lit);
+    if (lit) { const s = g.createLinearGradient(lx - 190, 0, lx + 160, 0); s.addColorStop(0, A(P.acc, 0)); s.addColorStop(.55, P.acc); s.addColorStop(1, A(P.acc, 0)); g.fillStyle = s; g.fillRect(x - 14, y - 1, ROOF + 28, 3);
+      for (let k = 0; k < 9; k++) { const a = mod(t * .45 + rnd(i * 9 + k), 1); g.fillStyle = A(k % 3 ? P.acc : P.emb, (1 - a) * .9); disc(lx + (rnd(k + i) - .5) * 90 * a - a * 40, y - 130 - a * 130, 2.4 * (1 - a) + .6); g.fill(); } }
+  }
+  if (!title) {
+    const i = Math.floor(wx / PER), u = wx - i * PER; let y, air = 0;
+    const jump = 262;
+    if (u < jump) y = roofY(i); else { const k = (u - jump) / (PER - jump); air = Math.sin(Math.PI * clamp(k)); y = lerp(roofY(i), roofY(i + 1), k * k * (3 - 2 * k)) - 120 * Math.pow(4 * k * (1 - k), .75); }
+    const run = air ? 0 : Math.sin(t * 17), px = PX, tilt = air ? .16 : .1;
+    glow(px, y - 40, 230, P.emb, .4); glow(px + 48, y - 30, 110, P.acc, .45);
+    for (let k = 0; k < 16; k++) { const a = mod(t * 1.5 + rnd(k), 1); g.fillStyle = A(k % 2 ? P.acc : P.emb, (1 - a) * .8); disc(px - 10 - a * 210, y - 34 + (rnd(k + 5) - .5) * 40 * (1 + a) - a * 12, 3 * (1 - a) + .5); g.fill(); }
+    g.save(); g.translate(px, y); g.rotate(tilt); g.scale(1.2, 1.2);
+    if (!air) { g.strokeStyle = P.bg; g.lineWidth = 6; g.lineCap = 'round'; for (const s of [1, -1]) { g.beginPath(); g.moveTo(0, -22); g.lineTo(run * s * 13, -2); g.stroke(); } }
+    g.lineJoin = 'round'; const fl = Math.sin(t * 9) * 3, lining = mix(P.fg, P.acc, .18);
+    if (air) {
+      const o = clamp(air * 3); g.save(); g.translate(-4, -56); g.scale(lerp(.35, 1, o), lerp(.45, 1, o));
+      g.beginPath(); g.moveTo(44, -22); g.bezierCurveTo(20, -78, -62, -84, -96, -14 + fl); g.quadraticCurveTo(-72, -26, -56, -8 + fl); g.quadraticCurveTo(-38, -28, -20, -10); g.quadraticCurveTo(4, -34, 44, -22); g.closePath(); g.fillStyle = lining; g.fill(); g.strokeStyle = P.bg; g.lineWidth = 5; g.stroke();
+      g.lineWidth = 2.5; for (const [x1, y1, cx, cy] of [[-56, -8 + fl, -58, -46], [-20, -10, -28, -54]]) { g.beginPath(); g.moveTo(x1, y1); g.quadraticCurveTo(cx, cy, -14, -68); g.stroke(); } g.restore();
+      g.strokeStyle = P.bg; g.lineCap = 'round'; g.lineWidth = 7; poly([[-2, -50], [-34, -58], [-56, -66]], false); g.stroke(); poly([[-6, -24], [-24, -16], [-40, -24]], false); g.stroke(); poly([[-4, -24], [-14, -4], [-32, 2]], false); g.stroke();
+      g.lineWidth = 9; poly([[-40, -24], [-46, -18]], false); g.stroke(); poly([[-32, 2], [-37, 8]], false); g.stroke();
+    } else {
+      g.beginPath(); g.moveTo(4, -56); g.quadraticCurveTo(-26, -52, -52, -26 + fl); g.quadraticCurveTo(-30, -26, -10, -18); g.closePath(); g.fillStyle = lining; g.fill(); g.strokeStyle = P.bg; g.lineWidth = 4; g.stroke();
+    }
+    g.fillStyle = P.bg; g.beginPath(); g.moveTo(-8, -56); g.lineTo(9, -57); g.lineTo(8, -20); g.lineTo(-13, -18); g.closePath(); g.fill(); g.strokeStyle = P.bg; g.lineWidth = 5; g.stroke();
+    disc(4, -68, 9); g.fill(); poly([[-13, -72], [21, -76], [21, -80], [15, -80], [11, -106], [-6, -103], [-6, -78], [-13, -76]]); g.fill();
+    g.strokeStyle = P.acc; g.lineWidth = 2.5; poly([[11, -106], [15, -80], [21, -79]], false); g.stroke(); g.beginPath(); g.arc(4, -68, 9, -.5, 1.1); g.stroke(); poly([[11, -55], [10, -24]], false); g.stroke();
+    g.strokeStyle = P.bg; g.lineWidth = 7; poly([[2, -50], [20, -42], [34, -50]], false); g.stroke(); g.lineWidth = 3; poly([[34, -50], [40, -40]], false); g.stroke();
+    g.fillStyle = P.bg; g.fillRect(31, -42, 18, 5); g.fillRect(31, -14, 18, 5); g.fillStyle = P.acc; g.fillRect(33, -37, 14, 23); g.fillStyle = P.fg; g.beginPath(); g.ellipse(40, -24, 4, 8, 0, 0, TAU); g.fill(); g.restore();
+    const ed = 118; g.beginPath(); g.moveTo(-20, -20); g.lineTo(ed, -20);
+    for (let y2 = 0; y2 <= H; y2 += 18) g.lineTo(ed + Math.sin(y2 * .021 + t * 1.3) * 26 + (rnd(Math.floor(y2 / 18) + Math.floor(t * 6) * 0) - .5) * 58, y2);
+    g.lineTo(-20, H + 20); g.lineTo(-20, -20); g.closePath(); g.save(); g.shadowColor = P.dan; g.shadowBlur = 34; g.fillStyle = P.bg; g.fill(); g.strokeStyle = P.dan; g.lineWidth = 2; g.stroke(); g.restore();
+    for (const [a, b] of [[74, 250], [52, 470]]) { g.fillStyle = P.dan; for (const s of [-8, 8]) { g.beginPath(); g.ellipse(a + s, b, 3, 6, s * .03, 0, TAU); g.fill(); } }
+  }
+  finish(.72, .16);
+  if (title) {
+    const fx = 640, fy = 440; glow(fx, fy, 520, P.emb, .38); glow(fx, fy, 200, P.acc, .45);
+    g.save(); g.shadowColor = A(P.emb, .8); g.shadowBlur = 30; text('Lamplighter', 640, 318, 176, P.fg, 'center', DISPLAY); g.restore();
+    const f = Math.sin(t * 11) * 2 + Math.sin(t * 7.3) * 2; g.fillStyle = P.emb; g.beginPath(); g.moveTo(fx + f, fy - 64); g.bezierCurveTo(fx + 34, fy - 18, fx + 28, fy + 24, fx, fy + 24); g.bezierCurveTo(fx - 28, fy + 24, fx - 30, fy - 12, fx + f, fy - 64); g.fill();
+    g.fillStyle = P.acc; g.beginPath(); g.moveTo(fx + f * .6, fy - 38); g.bezierCurveTo(fx + 22, fy - 6, fx + 18, fy + 20, fx, fy + 20); g.bezierCurveTo(fx - 18, fy + 20, fx - 20, fy - 4, fx + f * .6, fy - 38); g.fill();
+    g.fillStyle = P.fg; g.beginPath(); g.ellipse(fx, fy + 6, 6, 11, 0, 0, TAU); g.fill();
+    text('Tap to take the flame', 640, 660, 30, P.fg, 'center');
+  } else { text('214 m', 1232, 66, 44, P.fg, 'right'); text('Best 380 m', 1232, 98, 24, A(P.fg, .82), 'right'); text('9 lamps in a row', 1232, 130, 24, P.acc, 'right'); }
+}
+
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches, fixed = q.get('t');
+function paint(t) { g.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0); g.save(); g.beginPath(); g.rect(0, 0, W, H); g.clip(); scene(t, view === 'title'); g.restore(); }
+const once = fixed !== null || still, at = fixed !== null ? +fixed : 5.2;
+function setView(v) { view = v; for (const b of ['play', 'title']) document.getElementById(b).setAttribute('aria-pressed', String(b === v)); if (once) paint(at); }
+document.getElementById('play').onclick = () => setView('play'); document.getElementById('title').onclick = () => setView('title');
+addEventListener('resize', () => { size(); if (once) paint(at); });
+Promise.all([document.fonts.load(DISPLAY.replace('$', 96)), document.fonts.load(HUD.replace('$', 28))]).catch(() => {}).finally(() => {
+  size(); setView(view); document.documentElement.dataset.ready = '1';
+  if (!once) requestAnimationFrame(function loop(ms) { paint(ms / 1000 + 2); requestAnimationFrame(loop); });
+});
+</script>
+</body>
+</html>
