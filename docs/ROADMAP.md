@@ -44,5 +44,5 @@ Finish a phase before starting the next. Gates A-D are defined in the hub's
 - [x] `/unslop` on all text, `/ui-rules` on all screens, `/simplify` on code
 - [ ] Holds 60 FPS on a mid-range phone: not checked on a phone; 61 FPS in a phone-size window with the processor slowed 4x
 - [x] Works from a subpath; font and asset licenses recorded
-- [ ] **Approved for release** on [date]
+- [x] **Approved for release** on 2026-12-24
 - [ ] Deployed; live URL tested and added to `CLAUDE.md`
