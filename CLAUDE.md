@@ -5,7 +5,7 @@
 - **Target**: 60 FPS; logical resolution 1280x720, scaled to fit with crisp `devicePixelRatio`
 - **Platforms**: desktop and mobile browsers; input: keyboard, mouse, touch
 - **Stack**: zero-build HTML5, WebGL with Three.js from `vendor/three/`, vanilla JavaScript modules, CSS
-- **Deploy target**: GitHub Pages or Cloudflare Pages (not chosen yet); live URL: none yet
+- **Deploy target**: GitHub Pages, from `main`; every push goes live. Live URL: https://lance6x5.github.io/lamplighter/
 
 ## Run
 

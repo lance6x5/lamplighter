@@ -4,7 +4,9 @@ Run the wet rooftops of a blacked-out city, throw your flame ahead to light its 
 
 ## Play
 
-There is nothing to install or build. From this folder:
+**[Play it in your browser](https://lance6x5.github.io/lamplighter/)**
+
+To run your own copy, there is nothing to install or build. From this folder:
 
 ```powershell
 python -m http.server 8000 --protocol HTTP/1.1
