@@ -1,3 +1,4 @@
+import { loadSave } from '../src/save.js';
 import { TUNING as T } from '../data/tuning.js';
 import { DISTRICTS } from '../data/districts.js';
 import { createRun, step, IDLE } from '../src/sim/sim.js';
@@ -113,6 +114,14 @@ test('a throw at nothing lands on a roof that can be reached, even at the very e
 });
 
 test('long runs do not pile up old roofs or lamps', () => { let most = 0; for (let seed = 1; seed < 6; seed++) { const s = createRun({ seed }), bot = createBot('carry'); while (s.status === 'running') { step(s, bot(s)); most = Math.max(most, s.roofs.length + s.planks.length + s.lamps.length + s.embers.length); } } return { ok: most < 120, note: `at most ${most} objects` }; });
+
+test('saved data that is missing, broken or blocked falls back to defaults', () => {
+  const store = v => ({ getItem: () => v, setItem() {}, removeItem() {} }), blocked = { getItem() { throw new Error('blocked'); } };
+  const same = s => s.settings.volume === 0.7 && !s.settings.muted && s.settings.reduced === null && s.best.join() === '0,0,0,0,0';
+  const odd = loadSave(store('{"settings":{"volume":9,"muted":"yes"},"best":[-5,"x",120]}'));
+  const full = loadSave({ getItem: () => '{"best":[500]}', setItem() { throw new Error('full'); } });
+  return !full.kept && full.best[0] === 500 && same(loadSave(store(null))) && same(loadSave(store('{oops'))) && same(loadSave(store('7'))) && same(loadSave(blocked)) && !loadSave(blocked).kept && loadSave(store('{oops')).kept && odd.settings.volume === 1 && !odd.settings.muted && odd.best.join() === '0,0,120,0,0';
+});
 
 test('a throw keeps the jump', () => { const s = bare(); step(s, press({ jumpPressed: true })); const vy = s.p.vy; step(s, press({ throwPressed: true })); return near(s.p.vy, vy - T.gravity * T.dt, 1e-9); });
 

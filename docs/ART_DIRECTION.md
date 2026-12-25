@@ -2,6 +2,14 @@
 
 **Status**: Approved 2026-12-24
 
+**Changed in Phase 3, waiting for the user's OK:**
+
+- No focus-blur pass. The approved mockup did not use it, and it costs phones the most.
+- The houses you run on have flat slate tops with steep slate sides, so the safe surface is always clear.
+- When the Hush catches Wren, the dark closes in from the near edge; when the flame dies, it shrinks to smoke. The camera does not turn around.
+- When frames drop, rain thins before the moon's shadows go, because shadows show the gaps.
+- The street you lit is a drawn map over the view from above.
+
 Gate B: no rendering code until this is approved. See [style-frame.html](style-frame.html) for the look in motion. It is a mockup for approval; none of it moves into `src/`.
 
 ## Visual Theme
@@ -94,7 +102,7 @@ Six key colors. Lights, characters, effects and HUD use only these. Real materia
   - Look: Painted iron, thin glass, a real flame shape
   - Roughness: 0.3-0.6
 
-**Performance budget** (to be proven in Phase 2 on a real phone)
+**Performance budget** (measured on a desktop Radeon RX 6700 XT: 117 draw calls and 58,000 triangles at 60 FPS; not yet run on a real phone)
 
 | | Desktop | Phone |
 |---|---|---|
@@ -102,10 +110,10 @@ Six key colors. Lights, characters, effects and HUD use only these. Real materia
 | Triangles | 900,000 | 250,000 |
 | Shadow maps | 2 at 2048 px | 1 at 1024 px |
 | Pixel ratio | up to 1.5 | up to 1.25 |
-| Glow and focus passes | on | glow only |
+| Glow pass | on | on |
 
 - Repeated objects are instanced or merged, and textures are generated once at load.
-- If frames drop below 50 FPS for 2 s, quality steps down in this order: focus blur, shadows, rain and dust, pixel ratio. The rules of the game never change.
+- If frames drop below 50 FPS for 2 s, quality steps down in this order: lamp shadows, rain and moon shadow detail, all shadows, pixel ratio. The rules of the game never change.
 - Without WebGL, the page says so in plain words.
 
 ## Typography

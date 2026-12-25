@@ -1,0 +1,99 @@
+const DORIAN = [0, 2, 3, 5, 7, 9, 10], D2 = 73.42;
+/** The nth note of D Dorian, counted from D2. */
+const note = n => D2 * 2 ** ((DORIAN[((n % 7) + 7) % 7] + 12 * Math.floor(n / 7)) / 12);
+
+/** All sound, made in the browser. Nothing plays before the first key, click or touch. */
+export function createAudio() {
+  let ctx, master, ear, fx, bed, hiss, rainTone, windTone, glide, glideTone, volume = 0.7, muted = false, live = [];
+
+  function start() {
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const squash = ctx.createDynamicsCompressor();
+    master = ctx.createGain(); fx = ctx.createGain(); bed = ctx.createGain();
+    master.gain.value = 0; bed.gain.value = 0;
+    fx.connect(master); bed.connect(master); master.connect(squash).connect(ctx.destination);
+    ear = ctx.createAnalyser(); squash.connect(ear);
+    hiss = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+    const d = hiss.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+
+    const loop = (type, hz, gain, to) => { const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); src.buffer = hiss; src.loop = true; f.type = type; f.frequency.value = hz; g.gain.value = gain; src.connect(f).connect(g).connect(to); src.start(0, Math.random()); return [f, g]; };
+    [rainTone] = loop('lowpass', 7000, 0.07, bed);
+    [windTone] = loop('bandpass', 320, 0.12, bed);
+    [glideTone, glide] = loop('lowpass', 400, 0, fx);
+    for (const [n, level] of [[0, 0.05], [4, 0.035]]) for (const off of [-2, 2]) { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'triangle'; o.frequency.value = note(n); o.detune.value = off; g.gain.value = level; o.connect(g).connect(bed); o.start(); }
+    level();
+  }
+  const level = () => { if (ctx) master.gain.setTargetAtTime(muted ? 0 : volume * volume * 1.4, ctx.currentTime, 0.03); };
+
+  /** Ends a voice early without a click, also one that has not started yet. */
+  function fade(v) {
+    const t = ctx.currentTime, g = v.g.gain;
+    if (g.cancelAndHoldAtTime) g.cancelAndHoldAtTime(t); else g.cancelScheduledValues(t);
+    g.setTargetAtTime(0, t, 0.015);
+    v.source.stop(t + 0.1);
+  }
+
+  /** One sound shape: quick attack, smooth end. At 16 voices the oldest is dropped. */
+  function voice(source, at, length, gain, attack = 0.006) {
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, at); g.gain.linearRampToValueAtTime(gain, at + attack); g.gain.exponentialRampToValueAtTime(0.0001, at + length);
+    source.start(at, source.buffer ? Math.random() : undefined); source.stop(at + length + 0.02);
+    const v = { g, source };
+    live.push(v);
+    source.onended = () => { live = live.filter(o => o !== v); g.disconnect(); };
+    if (live.length > 16) fade(live.shift());
+    g.connect(fx);
+    return g;
+  }
+  function tone(hz, length, gain, { type = 'sine', to = hz, wait = 0, attack } = {}) {
+    const at = ctx.currentTime + wait, o = ctx.createOscillator();
+    o.type = type; o.frequency.setValueAtTime(hz, at); o.frequency.exponentialRampToValueAtTime(to, at + length);
+    o.connect(voice(o, at, length, gain, attack));
+  }
+  function puff(hz, length, gain, { to = hz, type = 'bandpass', q = 1, wait = 0, attack } = {}) {
+    const at = ctx.currentTime + wait, src = ctx.createBufferSource(), f = ctx.createBiquadFilter();
+    src.buffer = hiss; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(hz, at); f.frequency.exponentialRampToValueAtTime(to, at + length);
+    src.connect(f).connect(voice(src, at, length, gain, attack));
+  }
+  const glass = (hz, length, gain, wait = 0) => { tone(hz, length, gain, { wait }); tone(hz * 2.7, length * 0.6, gain * 0.35, { wait }); };
+  const vary = k => 1 + (Math.random() - 0.5) * 2 * k;
+
+  const sounds = {
+    click: () => glass(note(21), 0.06, 0.18),
+    jump: () => puff(600 * vary(0.06), 0.09, 0.3, { to: 260 }),
+    land: () => puff(300 * vary(0.1), 0.07, 0.16, { to: 140, type: 'lowpass' }),
+    throw: ({ far = 0.5 }) => puff(900, 0.2 + far * 0.08, 0.42, { to: 300, q: 0.8 }),
+    catch: () => { glass(note(18), 0.18, 0.26); puff(700, 0.16, 0.16, { to: 1400 }); },
+    ember: () => glass(note(25), 0.05, 0.07),
+    fall: () => { tone(D2, 0.22, 0.45, { to: 50 }); for (let i = 0; i < 4; i++) puff(500, 0.05, 0.16, { wait: 0.05 + i * 0.05 }); },
+    lamp: ({ row = 1 }) => { const n = 14 + (row - 1) % 14; puff(240, 0.2, 0.34, { to: 900, type: 'lowpass' }); glass(note(n), 0.32, 0.26, 0.03); glass(note(n + 4), 0.3, 0.18, 0.1); },
+    expire: () => puff(500, 0.3, 0.26, { to: 120 }),
+    won: () => { puff(160, 1.2, 0.4, { to: 1400, type: 'lowpass', attack: 0.2 }); [14, 16, 18, 20, 21].forEach((n, i) => glass(note(n), 0.9, 0.24, 0.1 + i * 0.14)); },
+    best: () => [21, 23, 25, 27, 28].forEach((n, i) => glass(note(n), 0.7, 0.18, i * 0.14)),
+    lost: () => { for (let i = 0; i < 7; i++) puff(700 / (1 + i * 0.6), 0.12, 0.3 * (1 - i * 0.1), { to: 80 + 200 / (1 + i), wait: i * 0.11 * (1 + i * 0.05) }); tone(150, 0.9, 0.18, { to: 80 }); },
+  };
+
+  return {
+    /** Call from a key, click or touch. */
+    unlock() { try { if (!ctx) start(); if (ctx.state !== 'running' && ctx.state !== 'closed') ctx.resume().catch(() => {}); } catch { ctx = null; } },
+    /** Plays a sound by name. Unknown names are ignored. */
+    play(name, options = {}) { if (ctx?.state === 'running') sounds[name]?.(options); },
+    /** Follows the run: rain loses its high end as the dark nears, and the cloak hums in a glide. */
+    follow(state, on) {
+      if (!ctx) return;
+      const t = ctx.currentTime, near = Math.max(0, Math.min(1, state.hush / 6)), gliding = on && state.status === 'running' && state.p.gliding;
+      bed.gain.setTargetAtTime(on ? 1 : 0, t, on ? 0.4 : 0.12);
+      rainTone.frequency.setTargetAtTime(350 + 6600 * near ** 1.6, t, 0.15);
+      windTone.frequency.setTargetAtTime(220 + state.v * 22, t, 0.3);
+      glide.gain.setTargetAtTime(gliding ? 0.12 : 0, t, 0.05);
+      glideTone.frequency.setTargetAtTime(400 + (state.v - 7) / 7 * 500, t, 0.1);
+    },
+    /** Ends effects at once, for a pause or a hidden tab. */
+    hush() { live.forEach(fade); live = []; if (ctx) { glide.gain.setTargetAtTime(0, ctx.currentTime, 0.02); bed.gain.setTargetAtTime(0, ctx.currentTime, 0.12); } },
+    set(settings) { volume = settings.volume; muted = settings.muted; level(); },
+    /** The loudest sample right now, for tests. */
+    get loudness() { if (!ear) return 0; const d = new Float32Array(ear.fftSize); ear.getFloatTimeDomainData(d); return d.reduce((m, v) => Math.max(m, Math.abs(v)), 0); },
+    get state() { return ctx?.state ?? 'none'; },
+  };
+}

@@ -24,6 +24,7 @@ browsers block JavaScript modules on `file://`. The protocol option stops droppe
 |---|---|
 | `index.html` | Page shell; relative paths (`./`) only |
 | `styles/` | CSS for menus and HUD |
+| `src/save.js` | Settings and best scores in `localStorage`, with safe defaults |
 | `src/main.js` | Boot and the fixed-timestep loop |
 | `src/sim/` | Rules and state; no DOM, canvas or audio |
 | `src/render/` | 3D scene, materials, camera, particles, screen shake |
@@ -34,6 +35,7 @@ browsers block JavaScript modules on `file://`. The protocol option stops droppe
 | `vendor/three/` | Three.js, pinned version, with its MIT license; never edited |
 | `assets/` | Fonts and art, with their licenses |
 | `tests/run_rules.py` | Rule tests, run in a browser because Node is not installed |
+| `tests/edges.py` | Settings, blocked storage, sound, lost graphics, rotation |
 | `tests/smoke.py` | Playwright: start, play, pause, retry |
 | `production/qa/evidence/` | Screenshots kept from QA runs |
 | `docs/` | GDD, art direction, audio spec, roadmap |

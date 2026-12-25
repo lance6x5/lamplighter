@@ -23,11 +23,11 @@ Finish a phase before starting the next. Gates A-D are defined in the hub's
 
 ## 3. Vertical Slice
 
-- [ ] One complete level or mode with final art, juice and SFX
-- [ ] No graybox shapes left in it (Gate B)
-- [ ] Title, pause, settings and game over in the game's visual style (Gate C)
-- [ ] Every item in the juice checklist present; reduced motion works (Gate C)
-- [ ] Smoke test passes; desktop and narrow screenshots inspected (Gate D)
+- [x] One complete level or mode with final art, juice and SFX
+- [x] No graybox shapes left in it (Gate B)
+- [x] Title, pause, settings and game over in the game's visual style (Gate C)
+- [x] Every item in the juice checklist present; reduced motion works (Gate C)
+- [x] Smoke test passes; desktop and narrow screenshots inspected (Gate D)
 - [ ] **Approved** on [date]
 
 ## 4. Full Content & Balancing
