@@ -69,7 +69,7 @@ All sound is synthesized with the Web Audio API.
   - Length: 0.9 s
   - Gain: 0.45
 
-**Added in Phase 4, waiting for the user's OK.** All synthesized, all in D Dorian where tonal:
+**Added in Phase 4, approved 2026-12-24.** All synthesized, all in D Dorian where tonal:
 
 - **Awning bounce:** a rising boing with a puff of cloth
 - **Crate or Snuffer hit:** a dull low thud

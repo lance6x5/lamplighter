@@ -1,6 +1,6 @@
 # Lamplighter: Roadmap
 
-**Current phase**: 4
+**Current phase**: 5
 
 Finish a phase before starting the next. Gates A-D are defined in the hub's
 `CLAUDE.md`. Only the user ticks an **Approved** line, by saying so in chat.
@@ -33,9 +33,9 @@ Finish a phase before starting the next. Gates A-D are defined in the hub's
 ## 4. Full Content & Balancing
 
 - [x] All levels, modes or stages in the GDD built
-- [ ] Difficulty curve played through and matched to the GDD (Gate A)
-- [ ] No dominant strategy found in play
-- [ ] **Approved** on [date]
+- [ ] Difficulty curve played through and matched to the GDD (Gate A): matched by scripted players; no play report from a person yet
+- [ ] No dominant strategy found in play: none found by scripted players; no play report from a person yet
+- [x] **Approved** on 2026-12-24
 
 ## 5. QA, Playwright Smoke Test, Unslop Pass & Release
 

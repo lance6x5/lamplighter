@@ -4,7 +4,7 @@
 
 **Changed in Phase 2, approved 2026-12-24:** tall lamps only a throw can light; the 3 s flame wait starts on landing; score is earned per lamp; lighting a lamp never ends a run; a Throw button replaces the upward swipe; ember supply is set; lamps passed during a rescue are not counted.
 
-**Changed in Phase 4, waiting for the user's OK** (the design left these open):
+**Changed in Phase 4, approved 2026-12-24** (the design left these open):
 
 - **Stars:** one for lighting the Great Lamp, two for keeping 55% of the lamps burning, three for 85%. A lamp a Snuffer puts out does not count. A star opens the next district
 - **Cloaks:** Oxblood from the start, Slate at 6 stars, Moonlit wool at 12. Looks only
