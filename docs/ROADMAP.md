@@ -32,7 +32,7 @@ Finish a phase before starting the next. Gates A-D are defined in the hub's
 
 ## 4. Full Content & Balancing
 
-- [ ] All levels, modes or stages in the GDD built
+- [x] All levels, modes or stages in the GDD built
 - [ ] Difficulty curve played through and matched to the GDD (Gate A)
 - [ ] No dominant strategy found in play
 - [ ] **Approved** on [date]

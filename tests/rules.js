@@ -1,15 +1,16 @@
 import { loadSave } from '../src/save.js';
 import { TUNING as T } from '../data/tuning.js';
 import { DISTRICTS } from '../data/districts.js';
-import { createRun, step, IDLE } from '../src/sim/sim.js';
+import { createRun, step, starsFor, IDLE } from '../src/sim/sim.js';
 import { speed, airtime, maxGap, hushRate } from '../src/sim/formulas.js';
+import { windAt } from '../src/sim/hazards.js';
 import { extendRoofs } from '../src/sim/roofs.js';
 import { pickTarget } from '../src/sim/flame.js';
 import { createBot } from './bot.js';
 
 const results = [], near = (a, b, e = 0.02) => Math.abs(a - b) <= e;
 const test = (name, fn) => { try { const r = fn(); results.push({ name, ok: r === true || r?.ok === true, note: r?.note ?? '' }); } catch (e) { results.push({ name, ok: false, note: String(e.stack ?? e).slice(0, 300) }); } };
-const play = (style, seed, district = 0, { dark = false } = {}) => { const s = createRun({ seed, district }), bot = createBot(style); while (s.status === 'running' && s.t < 240) { if (dark) s.lamps = []; step(s, bot(s)); } return s; };
+const play = (style, seed, district = 0, { dark = false, helpers = [], slow = 0 } = {}) => { const s = createRun({ seed, district, helpers }), bot = createBot(style, { slow }); while (s.status === 'running' && s.t < 240) { if (dark) s.lamps = []; step(s, bot(s)); } return s; };
 /** A run on one endless flat roof with nothing on it. */
 const bare = (over = {}) => { const s = createRun(); Object.assign(s, { lamps: [], embers: [], planks: [], roofs: [{ i: 0, s0: -20, s1: 700, x: 0, w: 60, y0: 0, y1: 0, gap: 0 }] }, over); return s; };
 const lamp = (s, x, id = 900) => ({ id, s, x, y: 0, lit: false, missed: false });
@@ -117,10 +118,86 @@ test('long runs do not pile up old roofs or lamps', () => { let most = 0; for (l
 
 test('saved data that is missing, broken or blocked falls back to defaults', () => {
   const store = v => ({ getItem: () => v, setItem() {}, removeItem() {} }), blocked = { getItem() { throw new Error('blocked'); } };
-  const same = s => s.settings.volume === 0.7 && !s.settings.muted && s.settings.reduced === null && s.best.join() === '0,0,0,0,0';
+  const same = s => s.settings.volume === 0.7 && !s.settings.muted && s.settings.reduced === null && s.best.join() === '0,0,0,0,0,0' && s.stars.join() === '0,0,0,0,0' && s.cloak === 0;
   const odd = loadSave(store('{"settings":{"volume":9,"muted":"yes"},"best":[-5,"x",120]}'));
   const full = loadSave({ getItem: () => '{"best":[500]}', setItem() { throw new Error('full'); } });
-  return !full.kept && full.best[0] === 500 && same(loadSave(store(null))) && same(loadSave(store('{oops'))) && same(loadSave(store('7'))) && same(loadSave(blocked)) && !loadSave(blocked).kept && loadSave(store('{oops')).kept && odd.settings.volume === 1 && !odd.settings.muted && odd.best.join() === '0,0,120,0,0';
+  return !full.kept && full.best[0] === 500 && same(loadSave(store(null))) && same(loadSave(store('{oops'))) && same(loadSave(store('7'))) && same(loadSave(blocked)) && !loadSave(blocked).kept && loadSave(store('{oops')).kept && odd.settings.volume === 1 && !odd.settings.muted && odd.best.join() === '0,0,120,0,0,0';
+});
+
+test('an awning carries a runner over any gap it covers, jumping or not', () => {
+  for (const v of [7.8, 9, 11.6, 14]) for (const rise of [-0.8, 0, 0.6]) for (const jump of [false, true]) for (const hold of [false, true]) {
+    const s = bare({ v, lampsLit: 400 }), gap = maxGap(T, v, rise, true), y = Math.min(0, rise) - T.awningDrop;
+    s.T = { ...T, accel: 0 };
+    s.roofs = [{ i: 0, s0: -20, s1: 20, x: 0, w: 7, y0: 0, y1: 0, gap: 0 }, { i: 1, s0: 20 + gap, s1: 700, x: 0, w: 7, y0: rise, y1: rise, gap, rise }];
+    s.awnings = [{ s0: 20.3, s1: 19.7 + gap, x: 0, w: T.awningWidth, y, bounced: 0 }];
+    let bounced = false;
+    while (s.p.s < 24 + gap && !s.falls) { step(s, press({ jumpHeld: hold, jumpPressed: jump && s.p.grounded && s.p.s > 19.8 && s.p.s < 20.1 })); s.v = v; bounced ||= s.events.some(e => e.type === 'bounce'); }
+    if (s.falls || (!jump && !hold && !bounced)) return { ok: false, note: `v ${v}, rise ${rise}, jump ${jump}, hold ${hold}, fell ${s.falls}, bounced ${bounced}` };
+  }
+  return true;
+});
+
+test('a late jump from a sunk roof still crosses the gap', () => {
+  for (const v of [10.2, 14]) for (const rise of [-0.8, T.riseMax - T.sinkMax]) {
+    const s = bare({ v }), gap = maxGap(T, v, rise + T.sinkMax, true);
+    s.roofs = [{ i: 0, s0: -40, s1: 20, x: 0, w: 7, y0: 0, y1: 0, gap: 0, cracked: true, sunk: 0.59 }, { i: 1, s0: 20 + gap, s1: 700, x: 0, w: 7, y0: rise + 0.59, y1: rise + 0.59, gap, rise }];
+    while (s.p.s < 24 + gap && !s.falls) { step(s, press({ jumpPressed: s.p.grounded && s.p.s > 19.8 && s.p.s < 20.1, jumpHeld: true })); s.v = v; }
+    if (s.falls) return { ok: false, note: `v ${v}, rise ${rise}` };
+  }
+  return true;
+});
+
+test('a runner can steer against full wind and wet slate', () => {
+  const drift = steer => { const s = bare(); s.district = { ...DISTRICTS[3] }; s.seed = 0; s.t = Math.PI / 2 / T.windPace - 0.25; s.roofs[0].slide = 1; for (let i = 0; i < 60; i++) step(s, press({ steer })); return s.p.x; };
+  return { ok: drift(0) > 0.8 && drift(-1) < -0.8, note: `${drift(0).toFixed(2)} m pushed, ${drift(-1).toFixed(2)} m steering back` };
+});
+
+test('a Snuffer standing at a lamp puts it out once, and the runner pays once more at most', () => {
+  const s = bare(); s.T = { ...T, drain: 0 }; s.lamps = [{ ...lamp(8, 0), lit: true }]; s.snuffers = [{ id: 77, s: 8, x: 1.2, y: 0, roof: s.roofs[0], gone: false, touched: true }]; let outs = 0; const m = s.meter;
+  while (s.p.s < 14) { step(s); outs += s.events.filter(e => e.type === 'snuff').length; }
+  return { ok: outs === 1 && m - s.meter <= T.lampCost + 0.01 && s.lampsLit <= 1, note: `${outs} out, ${(m - s.meter).toFixed(0)} flame` };
+});
+
+test('what stands on a cracked roof, and its plank, sink with it', () => {
+  const s = bare({ lamps: [lamp(18, 3)], embers: [{ id: 1, s: 18, x: 3, y: 0.8 }], planks: [{ s0: 20, s1: 26, x: 0, w: 1.4, y0: 0, y1: 0 }] });
+  s.roofs = [{ i: 0, s0: -20, s1: 20, x: 0, w: 7, y0: 0, y1: 0, gap: 0, cracked: true }, { i: 1, s0: 26, s1: 700, x: 0, w: 7, y0: 0, y1: 0, gap: 6, rise: 0 }];
+  while (s.p.s < 10) step(s);
+  const d = s.roofs[0].sunk; return d > 0.3 && near(s.lamps[0].y, -d, 1e-9) && near(s.embers[0].y, 0.8 - d, 1e-9) && near(s.planks[0].y0, -d, 1e-9) && near(s.planks[0].drop, d, 1e-9) && !s.falls;
+});
+
+test('nothing hurts at a rescue landing', () => {
+  const s = bare({ meter: 90 }); s.roofs = [{ i: 0, s0: -20, s1: 3, x: 0, w: 7, y0: 0, y1: 0, gap: 0 }, { i: 1, s0: 12, s1: 700, x: 0, w: 7, y0: 0, y1: 0, gap: 9, rise: 0 }];
+  while (!s.p.rescue) step(s); const to = s.p.rescue.to; s.snuffers = [{ id: 7, s: to.s + 1, x: to.x, y: 0, roof: s.roofs[1], gone: false, touched: false }];
+  let hurt = 0; while (s.p.s < to.s + 6) { step(s); hurt += s.events.filter(e => e.type === 'hurt').length; } return hurt === 0;
+});
+
+test('wind comes in gusts from both sides, and only where it should', () => { const s = createRun({ district: 3 }); let low = 0, high = 0, calm = 0; for (s.t = 0; s.t < 30; s.t += 0.1) { const w = windAt(s); low = Math.min(low, w); high = Math.max(high, w); calm += w === 0; } return low === -1 && high === 1 && calm > 30 && windAt(createRun({ district: 0 })) === 0; });
+
+const snuffer = (s, x, roof) => ({ id: 77, s, x, y: 0, roof, gone: false, touched: false });
+test('a Snuffer puts a lamp out, takes a waiting flame, and burns up in a thrown one', () => {
+  const a = bare(); a.lamps = [{ ...lamp(30, 0), lit: true }]; a.row = 4; a.snuffers = [snuffer(31, 0, a.roofs[0])]; let out = false; while (a.p.s < 25) { step(a); out ||= a.events.some(e => e.type === 'snuff'); }
+  const b = bare({ lamps: [lamp(20, 0)] }); b.snuffers = [snuffer(20.8, 1, b.roofs[0])]; b.snuffers[0].roof = { ...b.roofs[0] }; step(b, press({ throwPressed: true })); let burned = false; while (b.flame.mode === 'flying') { step(b); burned ||= b.events.some(e => e.type === 'banish'); }
+  const c = bare({ lamps: [lamp(21, 0)] }); step(c, press({ throwPressed: true })); while (c.flame.mode === 'flying') step(c); c.snuffers = [snuffer(22, 0, c.roofs[0])]; const m = c.meter; while (c.flame.mode === 'waiting') step(c);
+  return { ok: out && a.row === 0 && a.snuffed === 1 && burned && c.p.s < 15 && m - c.meter > T.expireCost, note: `${out} ${burned} ${c.p.s.toFixed(0)}` };
+});
+
+test('a crate or a Snuffer costs flame once', () => {
+  const hit = o => { const s = bare(); Object.assign(s, o(s)); let n = 0; while (s.p.s < 20) { step(s); n += s.events.filter(e => e.type === 'hurt').length; } return n; };
+  return hit(s => ({ snuffers: [snuffer(8, 0, s.roofs[0])] })) === 1 && hit(() => ({ crates: [{ id: 5, s: 8, mid: 0, x: 0, y: 0, phase: -T.cratePace * 8 / 7.2, touched: false }] })) === 1 && hit(() => ({ crates: [{ id: 5, s: 8, mid: 0, x: 0, y: 0, phase: Math.PI / 2 - T.cratePace * 8 / 7.2, touched: false }] })) === 0;
+});
+
+test('neighbors help: wide planks, bells, skylights, cheaper falls', () => {
+  const planks = h => { const s = createRun({ seed: 3, helpers: h }); s.p.s = 300; extendRoofs(s); return s.planks[0]?.w; };
+  const bell = bare({ helpers: ['bells'], hush: 4 }); bell.roofs[0].kind = 'square'; step(bell); const once = bell.hush; step(bell);
+  const sky = bare({ helpers: ['skylights'], meter: 50 }); sky.roofs[0].skylight = { s: 2, x: 0, used: false }; while (sky.p.s < 4) step(sky);
+  const drop = bare({ meter: 60, helpers: ['lines'] }); drop.roofs = [{ i: 0, s0: -20, s1: 3, x: 0, w: 7, y0: 0, y1: 0, gap: 0 }, { i: 1, s0: 12, s1: 700, x: 0, w: 7, y0: 0, y1: 0, gap: 9, rise: 0 }]; drop.T = { ...T, drain: 0 }; while (!drop.falls) step(drop);
+  return planks([]) === T.plankWidth && planks(['planks']) === T.plankWide && once > 5 && bell.hush < once && sky.meter > 60 && drop.meter === 45;
+});
+
+test('hazards never move a roof or lamp, and stars follow the lamps left burning', () => {
+  const lay = f => { const s = createRun({ seed: 9, district: 1 }); s.district = { ...DISTRICTS[1], features: f }; s.roofs = s.roofs.slice(0, 1); s.lamps = []; s.lampsTotal = 0; extendRoofs(s); return JSON.stringify([s.roofs.map(o => [o.s0, o.x, o.y0]), s.lamps.map(l => [l.s, l.x])]); };
+  const stars = (lit, out) => starsFor({ status: 'won', lampsLit: lit, snuffed: out, lampsTotal: 100 });
+  return lay([]) === lay(['awnings', 'snuffers', 'slate', 'cranes', 'wind']) && stars(20, 0) === 1 && stars(60, 0) === 2 && stars(60, 10) === 1 && stars(90, 0) === 3 && starsFor({ status: 'lost', lampsLit: 9, snuffed: 0, lampsTotal: 9 }) === 0;
 });
 
 test('a throw keeps the jump', () => { const s = bare(); step(s, press({ jumpPressed: true })); const vy = s.p.vy; step(s, press({ throwPressed: true })); return near(s.p.vy, vy - T.gravity * T.dt, 1e-9); });
@@ -131,6 +208,6 @@ test('same seed and inputs give the same run', () => { const a = play('throw', 7
 
 const bots = {};
 for (const style of ['carry', 'throw']) for (let d = 0; d < 5; d++) { const runs = Array.from({ length: 30 }, (_, i) => play(style, 100 + i, d)), avg = f => runs.reduce((n, s) => n + f(s), 0) / runs.length; bots[`${style} ${d + 1}`] = `won ${runs.filter(s => s.status === 'won').length}/30, ${avg(s => s.t).toFixed(0)} s, ${avg(s => s.lampsLit).toFixed(0)} lamps, ${avg(s => s.score).toFixed(0)} pts, ${avg(s => s.falls).toFixed(1)} falls, flame ${avg(s => s.meter).toFixed(0)}, ends ${['flame', 'hush', 'fall'].map(c => c + ' ' + runs.filter(s => s.cause === c).length).join(' ')}`; }
-test('a scripted player can finish district 1', () => ({ ok: +bots['carry 1'].match(/won (\d+)/)[1] > 0 || +bots['throw 1'].match(/won (\d+)/)[1] > 0, note: '' }));
+test('a slow scripted player with earned help wins every district at least 1 run in 5', () => { const wins = [0, 1, 2, 3, 4].map(d => Array.from({ length: 20 }, (_, i) => play('mixed', 300 + i, d, { slow: 18, helpers: DISTRICTS.slice(0, d).map(o => o.helper) })).filter(s => s.status === 'won').length); return { ok: wins.every(n => n >= 4), note: `${wins.join(', ')} of 20` }; });
 for (const [k, v] of Object.entries(bots)) results.push({ name: 'balance: ' + k, ok: true, note: v });
 window.results = results;

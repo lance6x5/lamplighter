@@ -76,9 +76,9 @@ export class Pool extends THREE.InstancedMesh {
   }
   start() { this.count = 0; }
   /** Adds one copy and returns its number, or -1 when the pool is full. */
-  put(x, y, z, sx = 1, sy = sx, sz = sx, turn = 0) {
+  put(x, y, z, sx = 1, sy = sx, sz = sx, turn = 0, tilt = 0) {
     if (this.count >= this.max) return -1;
-    this.setMatrixAt(this.count, this.#m.compose(this.#p.set(x, y, z), this.#q.setFromEuler(this.#e.set(0, turn, 0)), this.#s.set(sx, sy, sz)));
+    this.setMatrixAt(this.count, this.#m.compose(this.#p.set(x, y, z), this.#q.setFromEuler(this.#e.set(0, turn, tilt)), this.#s.set(sx, sy, sz)));
     return this.count++;
   }
   tint(i, r, g, b) { if (i >= 0) this.setColorAt(i, this.#c.setRGB(r, g, b)); }

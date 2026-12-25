@@ -4,6 +4,16 @@
 
 **Changed in Phase 2, approved 2026-12-24:** tall lamps only a throw can light; the 3 s flame wait starts on landing; score is earned per lamp; lighting a lamp never ends a run; a Throw button replaces the upward swipe; ember supply is set; lamps passed during a rescue are not counted.
 
+**Changed in Phase 4, waiting for the user's OK** (the design left these open):
+
+- **Stars:** one for lighting the Great Lamp, two for keeping 55% of the lamps burning, three for 85%. A lamp a Snuffer puts out does not count. A star opens the next district
+- **Cloaks:** Oxblood from the start, Slate at 6 stars, Moonlit wool at 12. Looks only
+- **Neighbors, on every later run:** the baker lays planks twice as wide; the bell-ringer pushes the Hush back 1.2 s at each square; the chimney sweep opens skylights worth 12 flame; the net-mender cuts a fall to 15 flame. Marrow blinks at every eighth lamp in a row and opens the endless night
+- **Hazard costs:** a crate or a Snuffer costs 12 flame, once each. A thrown flame destroys a Snuffer for 15 points; a Snuffer that reaches a waiting flame costs 20
+- **The Hush speeds up by district:** x1, 1.05, 1.12, 1.2 and 1.32; x1.1 in the endless night
+- **Cracked roofs sink** up to 0.6 m underfoot instead of vanishing behind you, so the danger is one you can see and answer
+- **The endless night:** starts at 7.8 m/s, changes hazards every 300 m, and has every hazard from 1,500 m on. It scores points and has no stars
+
 Gate A: no gameplay code until this is approved.
 
 ## Core Loop

@@ -10,6 +10,12 @@ export const TUNING = Object.freeze({
   lampReach: 1.5, catchReach: 1.95, emberReach: 1.2,
   hushStart: 8, hushMax: 8, hushBase: 0.25, hushGrow: 0.003, hushCap: 0.6, hushAway: 2, hushPerLamp: 1.2,
   lampScore: 10, streakStep: 0.1,
-  fallDepth: 2.5, rescueTime: 0.6,
+  awningDrop: 0.9, awningWidth: 2.6, bounce: 9.5,
+  slidePush: 2.2, windPush: 2.4, windGround: 0.4, windPace: 0.8,
+  sinkRate: 0.28, sinkMax: 0.6,
+  hurtCost: 12, crateSwing: 3.4, cratePace: 1.5, crateReach: 1.05,
+  snuffRate: 0.5, snuffSpeed: 1.2, snuffSee: 8, snuffReach: 0.7, snuffTouch: 0.95, snuffBurn: 1.5, snuffScore: 15,
+  plankWide: 2.8, bellPush: 1.2, skylight: 12, skylightReach: 1.4, skylightEvery: 3, lineCost: 15,
+  landingGrace: 0.5, fallDepth: 2.5, rescueTime: 0.6,
   lookAhead: 80, roofWidth: 7, plankWidth: 1.4, climb: 80, climbRise: 6, squareEvery: 260,
 });

@@ -79,7 +79,8 @@ export function createSurfaces(size = 512) {
     wood: surface((u, v) => { const g = fbm(u * 1, v, 4, 3), line = noise(u, v, 96) * 0.5 + noise(u, v * 0.125, 64) * 0.5, n = fbm(u, v, 8, 3); return { h: line * 0.7 + n * 0.3, c: blend([104, 78, 54], [48, 36, 27], line * 0.8 + g * 0.5 - 0.15), r: lerp(0.32, 0.8, n) }; }, { metres: 1.1, bump: 1.8 }),
     iron: surface((u, v) => { const n = fbm(u, v, 8, 4), rust = smooth(0.6, 0.8, fbm(u + 0.37, v, 4, 4)); return { h: n * 0.2 + rust * 0.3, c: tint(blend([50, 54, 60], [76, 46, 30], rust), 0.72 + n * 0.5), r: lerp(0.34 + n * 0.2, 0.9, rust), m: 1 - rust * 0.9 }; }, { size: 128, metres: 0.8 }),
     coat: cloth([52, 48, 50], 0.4),
-    cloak: cloth([128, 44, 38], 0.5),
+    cloak: cloth([215, 212, 208], 0.5),
+    water: surface((u, v) => { const n = fbm(u, v, 6, 5); return { h: n, c: [16 + n * 12, 26 + n * 16, 40 + n * 20], r: 0.16 + n * 0.12 }; }, { metres: 9, bump: 2.6 }),
     boot: new THREE.MeshStandardMaterial({ color: '#17110d', roughness: 0.42 }),
     far: new THREE.MeshStandardMaterial({ color: '#22314b', roughness: 1 }),
   };

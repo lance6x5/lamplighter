@@ -69,6 +69,17 @@ All sound is synthesized with the Web Audio API.
   - Length: 0.9 s
   - Gain: 0.45
 
+**Added in Phase 4, waiting for the user's OK.** All synthesized, all in D Dorian where tonal:
+
+- **Awning bounce:** a rising boing with a puff of cloth
+- **Crate or Snuffer hit:** a dull low thud
+- **Snuffer destroyed:** a falling hiss, then two glass notes
+- **Lamp put out:** a falling breath
+- **Bell-ringer:** one struck bell with long partials
+- **Skylight:** two quick glass notes
+- **Cracked roof:** a low rumble with three dry clicks
+- **Wind:** the ambient wind rises in pitch and volume with each gust
+
 ## Mix and Behavior
 
 - **Routing:** SFX and ambient buses -> master gain -> compressor -> output

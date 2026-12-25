@@ -1,11 +1,15 @@
+import { DISTRICTS, CLOAKS, STARS } from '../../data/districts.js';
+
+const STAR = 'M12 1.5l3.2 6.9 7.5.9-5.5 5.2 1.4 7.4L12 18.2l-6.6 3.7 1.4-7.4L1.3 9.3l7.5-.9Z';
 const FLAME = 'M12 1c1 5 7 8 7 15a7 7 0 0 1-14 0c0-3 2-5 3-7 1 2 2 3 3 3 1-4-1-7 1-11Z';
 const icon = (path, box = '0 0 24 24', fill = 'currentColor') => { const t = document.createElement('template'); t.innerHTML = `<svg viewBox="${box}" fill="${fill}" aria-hidden="true">${path}</svg>`; return t.content.firstChild; };
 const el = (tag, props = {}, ...children) => { const n = Object.assign(document.createElement(tag), props); n.append(...children); return n; };
 const flameIcon = fill => icon(`<path d="${FLAME}"/>`, '0 0 24 26', fill), count = n => n.toLocaleString('en-US');
+const starRow = n => { const s = el('span', { className: 'stars' }, ...[0, 1, 2].map(i => icon(`<path d="${STAR}" stroke="${i < n ? '#ffb452' : '#8d97aa'}" stroke-width="1.5"/>`, '0 0 24 24', i < n ? '#ffb452' : 'none'))); s.setAttribute('role', 'img'); s.setAttribute('aria-label', `${n} of 3 stars`); return s; };
 const ENDS = { flame: 'Your flame burned out', hush: 'The Hush caught you', fall: 'You fell too far' };
-const WHY = { flame: 'Embers refill your flame. Three lamps in one throw cost the same as two by hand.', hush: 'Every lamp pushes the dark back. It moves twice as fast while your flame is away.', fall: 'Climbing back costs 25 flame, and you had less.' };
+const WHY = { flame: 'Embers refill your flame. Three lamps in one throw cost the same as two by hand.', hush: 'Every lamp pushes the dark back. It moves twice as fast while your flame is away.', fall: 'Climbing back costs flame, and you had too little.' };
 
-/** HUD and screens. `actions`: start, resume, pause, retry, next, throwNow, change, click. */
+/** HUD and screens. `actions`: start, resume, pause, retry, next, choose, throwNow, change, click. */
 export function createUI(root, actions, save) {
   const touch = matchMedia('(pointer: coarse)').matches;
   const button = (label, action, main) => { const b = el('button', { type: 'button', className: main ? 'main' : '', onclick: () => { actions.click(); action(); } }, label); if (main) b.prepend(flameIcon()); return b; };
@@ -62,28 +66,49 @@ export function createUI(root, actions, save) {
     leave = back;
   }
 
+  /** The map of Vesper: where to run next, who helps, and which cloak to wear. */
+  function map(back) {
+    const rows = DISTRICTS.map((d, i) => {
+      const open = save.open(i), n = save.stars[i] ?? 0, best = save.best[i] ? `Best ${count(save.best[i])} points` : '';
+      const about = !open ? `Light ${DISTRICTS[i - 1].name.replace(/^The /, 'the ')} first` : d.endless ? best || 'How far can you go?' : n && d.helper ? `${d.neighbor} ${d.help}` : n ? best : 'Still dark';
+      const b = el('button', { type: 'button', className: 'place', disabled: !open, onclick: () => { actions.click(); actions.choose(i); } }, flameIcon(n ? '#ffb452' : 'none'), el('span', { className: 'name' }, el('b', { textContent: d.name }), el('small', { textContent: about })));
+      b.firstChild.setAttribute('stroke', n ? '#ffb452' : '#8d97aa'); b.firstChild.setAttribute('stroke-width', 1.5);
+      if (!d.endless && open) b.append(starRow(n));
+      if (i === actions.district) b.setAttribute('aria-current', 'true');
+      return b;
+    });
+    const cloaks = el('fieldset', { className: 'cloaks' }, el('legend', {}, 'Cloak'), ...CLOAKS.map((c, i) => {
+      const r = el('input', { type: 'radio', name: 'cloak', checked: save.cloak === i, disabled: save.total < c.stars, onchange: () => { save.cloak = i; actions.click(); actions.change(); } });
+      return el('label', { className: `cloak c${i}` }, r, el('span', {}, c.name, ...(r.disabled ? [el('small', { textContent: `${c.stars} stars` })] : [])));
+    }));
+    const now = rows[actions.district];
+    show('', 'Map of Vesper', [el('div', { className: 'sign map' }, head('h2', 'Vesper'), say(`${save.total} of 15 stars`), el('div', { className: 'places' }, ...rows), cloaks, button('Back', back))], now?.disabled ? rows[0] : now);
+    leave = back;
+  }
+
   /** The run as a map: every lamp you passed, lit or dark, and where it ended. */
   function street(state, passed) {
-    const L = state.district.length, X = s => 20 + s / L * 960, Y = x => 45 - x * 5, stop = X(Math.min(L, state.p.s));
+    const endless = state.district.endless, L = endless ? state.p.s : state.district.length, X = s => 20 + s / L * 960, Y = x => 45 - x * 5, stop = X(Math.min(L, state.p.s));
     const dots = passed.map(l => (l.lit ? `<circle cx="${X(l.s)}" cy="${Y(l.x)}" r="16" fill="#ffb452" opacity=".22"/><circle cx="${X(l.s)}" cy="${Y(l.x)}" r="6" fill="#ffb452"/>` : `<circle cx="${X(l.s)}" cy="${Y(l.x)}" r="4.5" fill="none" stroke="#8d97aa" stroke-width="2"/>`)).join('');
-    const map = icon(`<path d="M20 45H980" stroke="#34466a" stroke-width="26" stroke-linecap="round"/><path d="M20 45H${stop}" stroke="#ede4d3" stroke-width="3" opacity=".5"/>${dots}<path transform="translate(${980 - 30} 8) scale(2.5)" d="${FLAME}" fill="${state.won ? '#ffb452' : '#0b1422'}" stroke="#ede4d3"/>${state.won ? '' : `<path d="M${stop} 20v50" stroke="#b4483a" stroke-width="7" stroke-linecap="round"/>`}`, '0 0 1000 90', 'none');
+    const map = icon(`<path d="M20 45H980" stroke="#34466a" stroke-width="26" stroke-linecap="round"/><path d="M20 45H${stop}" stroke="#ede4d3" stroke-width="3" opacity=".5"/>${dots}${endless ? '' : `<path transform="translate(${980 - 30} 8) scale(2.5)" d="${FLAME}" fill="${state.won ? '#ffb452' : '#0b1422'}" stroke="#ede4d3"/>`}${state.won ? '' : `<path d="M${stop} 20v50" stroke="#b4483a" stroke-width="7" stroke-linecap="round"/>`}`, '0 0 1000 90', 'none');
     map.setAttribute('class', 'street');
     return map;
   }
 
   return {
-    title() { const go = button('Light the lantern', actions.start, true); show('title', 'Lamplighter', [el('div', {}, head('h1', 'Lamplighter'), say('Light the lamps. Outrun the dark.')), el('div', { className: 'row' }, go, button('Settings', () => settings(() => this.title())))], go); },
+    title() { const go = button('Light the lantern', actions.start, true); show('title', 'Lamplighter', [el('div', {}, head('h1', 'Lamplighter'), say('Light the lamps. Outrun the dark.'), say(`Tonight: ${DISTRICTS[actions.district].name.replace(/^The /, 'the ')}`)), el('div', { className: 'row' }, go, button('Map', () => map(() => this.title())), button('Settings', () => settings(() => this.title())))], go); },
     paused() { const go = button('Resume', actions.resume, true); show('', 'Paused', [el('div', { className: 'sign' }, head('h2', 'Paused'), el('dl', { className: 'keys' }, ...keys.flatMap(([k, v]) => [el('dt', { textContent: k }), el('dd', { textContent: v })])), go, el('div', { className: 'row' }, button('Start again', actions.retry), button('Settings', () => settings(() => this.paused()))))], go); },
-    over(state, passed, newBest) {
-      const won = state.status === 'won', left = Math.max(1, Math.round(state.district.length - state.p.s)), again = button(touch ? 'Run again' : 'Run again (R)', actions.retry, !won), next = won && button('Next district', actions.next, true);
+    over(state, passed, { best: newBest, stars, first, cloak }) {
+      const won = state.status === 'won', d = state.district, left = Math.max(1, Math.round(d.length - state.p.s)), burning = state.lampsLit - state.snuffed, share = STARS[stars - 1], again = button(touch ? 'Run again' : 'Run again (R)', actions.retry, !won), next = won && button(state.districtIndex === 4 ? 'Into the endless night' : 'Next district', actions.next, true), toMap = button('Map', () => map(() => this.over(state, passed, { best: newBest, stars, first, cloak })));
+      const story = first ? (d.helper ? `${d.neighbor} is at the window again, and now ${d.help} on every run.` : 'Morning comes to Vesper. Marrow keeps the lighthouse burning, and the endless night is open.') : share ? `Keep ${share * 100}% of the lamps burning for ${stars === 1 ? 'two' : 'three'} stars.` : 'Every star in this district is yours.';
       const stat = (label, value, isNew) => el('div', { className: isNew ? 'new' : '' }, el('dt', { textContent: label }), el('dd', { textContent: value }));
-      show('over', won ? 'District lit' : 'Run over', [head('h2', won ? `${state.district.name} ${/s$/.test(state.district.name) ? 'are' : 'is'} lit` : ENDS[state.cause]), say(won ? 'The Great Lamp burns again. Shutters are opening.' : `${left} m short of the Great Lamp. ${WHY[state.cause]}`), street(state, passed),
-        el('dl', { className: 'stats' }, stat('lamps lit', count(state.lampsLit)), stat('best row', count(state.bestRow)), stat(newBest ? 'points, a new best' : save.best[state.districtIndex] ? `points, best ${count(save.best[state.districtIndex])}` : 'points', count(state.score), newBest)),
-        el('div', { className: 'row' }, ...(won ? [next, again] : [again]))], won ? next : again, 500);
+      show('over', won ? 'District lit' : 'Run over', [head('h2', won ? `${d.name} ${/s$/.test(d.name) ? 'are' : 'is'} lit` : ENDS[state.cause]), ...(won ? [starRow(stars)] : []), say(won ? story : `${d.endless ? `${count(Math.round(state.p.s))} m into the night.` : `${left} m short of the Great Lamp.`} ${WHY[state.cause]}`), ...(cloak ? [el('p', { className: 'prize', textContent: `New cloak: ${cloak.name}. Put it on from the map.` })] : []), street(state, passed),
+        el('dl', { className: 'stats' }, stat('lamps burning', won ? `${count(burning)} of ${count(state.lampsTotal)}` : count(burning)), stat('best row', count(state.bestRow)), stat(newBest ? 'points, a new best' : save.best[state.districtIndex] ? `points, best ${count(save.best[state.districtIndex])}` : 'points', count(state.score), newBest)),
+        el('div', { className: 'row' }, ...(won ? [next, again] : [again]), toMap)], won ? next : again, 500);
     },
-    /** True while settings are open. */
-    get inSettings() { return !!leave; },
-    closeSettings() { leave?.(); },
+    /** True while a screen that goes back to another is open. */
+    get canLeave() { return !!leave; },
+    leave() { leave?.(); },
     hide() { leave = null; clearTimeout(waiting); screen.hidden = true; screen.replaceChildren(); },
     playing(on) { hud.hidden = pause.hidden = toss.hidden = !on; if (!on) tip.hidden = true; },
     calm(on) { document.body.classList.toggle('calm', on); },
@@ -103,7 +128,7 @@ export function createUI(root, actions, save) {
       if (flame.node.ariaValueNow !== f) flame.node.ariaValueNow = f;
       if (hush.node.ariaValueNow !== h) hush.node.ariaValueNow = h;
       warn.hidden = state.hush >= 3;
-      set(metres, `${Math.ceil(state.district.length - state.p.s)} m`);
+      set(metres, state.district.endless ? `${count(Math.floor(state.p.s))} m` : `${Math.ceil(state.district.length - state.p.s)} m`);
       set(points, `${count(state.score)} points`);
       set(row, state.row > 1 ? `${state.row} in a row` : '');
       if (toss.disabled !== away) toss.disabled = away;

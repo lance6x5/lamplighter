@@ -1,4 +1,4 @@
-"""Plays the game in a headless browser: start, play, pause, retry. Usage: python tests/smoke.py"""
+"""Plays the game in a headless browser: start, play, pause, retry. Usage: python tests/smoke.py [desktop|phone]"""
 import pathlib, sys
 from serve import serve, ROOT
 from playwright.sync_api import sync_playwright
@@ -34,6 +34,7 @@ BOT = """async () => { const { createBot } = await import('/tests/bot.js'), bot 
 with serve() as url, sync_playwright() as pw:
     browser = pw.chromium.launch(args=["--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist"])
     for label, w, h, touch in (("desktop", 1280, 800, False), ("phone", 390, 844, True)):
+        if len(sys.argv) > 1 and sys.argv[1] != label: continue
         page = browser.new_context(viewport={"width": w, "height": h}, has_touch=touch, is_mobile=touch).new_page()
         errors = []
         page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)

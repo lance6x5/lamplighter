@@ -4,7 +4,10 @@ import { createCity, flameHeight } from './city.js';
 import { createWren } from './wren.js';
 import { Glow, createRain, createSky, createSparks } from './air.js';
 import { createFinish } from './finish.js';
+import { createHazards, tiltAt } from './hazards.js';
+import { MOODS, LIGHTHOUSE } from './skylines.js';
 
+const CLOAKS = ['#96352c', '#41588a', '#c9c0ad'], NIGHT = new THREE.Color('#9dbbf0'), DAY = new THREE.Color('#ffc78a');
 const MOON = new THREE.Vector3(-0.24, 0.3, -1);
 // Best first. When frames drop, the view steps down this list. The rules never change.
 const LEVELS = [
@@ -44,8 +47,8 @@ export function createView(canvas, { phone = false } = {}) {
   // Phones can take the graphics memory back. Everything but the mirror sky returns by itself.
   canvas.addEventListener('webglcontextrestored', reflect);
 
-  const noise = noiseTexture(), S = createSurfaces(phone ? 256 : 512), sky = createSky(scene, noise, MOON), city = createCity(scene, S), wren = createWren(scene, S), finish = createFinish(renderer, noise);
-  const glow = new Glow(scene, 460), smoke = new Glow(scene, 60, { add: false }), sparks = createSparks();
+  const noise = noiseTexture(), S = createSurfaces(phone ? 256 : 512), sky = createSky(scene, noise, MOON), city = createCity(scene, S), wren = createWren(scene, S), hazards = createHazards(scene, S), finish = createFinish(renderer, noise);
+  const glow = new Glow(scene, 900), smoke = new Glow(scene, 140, { add: false }), sparks = createSparks();
   const moonlight = new THREE.DirectionalLight('#9dbbf0', 2.5), fill = new THREE.HemisphereLight('#5473a8', '#1a1512', 1.5);
   Object.assign(moonlight.shadow.camera, { left: -24, right: 24, top: 30, bottom: -30, near: 1, far: 130 });
   moonlight.shadow.bias = -0.0006; moonlight.shadow.normalBias = 0.05;
@@ -62,7 +65,8 @@ export function createView(canvas, { phone = false } = {}) {
 
   let level = phone ? 2 : 0, rain, slow = 0, tested = 0, reduced = false, world = 0, flicker = 0, ropeAge = 9, ropeAt = [0, 0, 0], camX = 0, camY = 0, turn = 0, pose = 'title', cool = 0, back = 1, dark = 0, black = 0, flash = 0, shake = { px: 0, left: 0, time: 1 };
   const from = { eye: new THREE.Vector3(), look: new THREE.Vector3() }, eye = new THREE.Vector3(), look = new THREE.Vector3(), v3 = new THREE.Vector3();
-  let blend = 1, blendTime = 1;
+  let blend = 1, blendTime = 1, mood = MOODS[0], dawn = 0, gust = 0, lit = [], nod = 9;
+  const night = new THREE.Color(), morning = new THREE.Color('#b98a6a');
 
   function setLevel(n) {
     level = clamp(n, 0, LEVELS.length - 1);
@@ -97,6 +101,8 @@ export function createView(canvas, { phone = false } = {}) {
   }
 
   setLevel(level);
+  S.cloak.color.set(CLOAKS[0]);
+  night.set(mood.fog); city.setDistrict(0, false);
   return {
     resize,
     /** Turns shake, flashes and camera moves off. */
@@ -123,15 +129,23 @@ export function createView(canvas, { phone = false } = {}) {
       from.eye.copy(camera.position); from.look.copy(look);
       pose = name; blend = 0; blendTime = reduced ? 0 : seconds;
     },
+    /** Wren's cloak, by its place in the list. */
+    setCloak(i) { S.cloak.color.set(CLOAKS[i] ?? CLOAKS[0]); },
+    /** Sets the skyline, fog and moon for a district. */
+    setDistrict(i) { mood = MOODS[i]; night.set(mood.fog); scene.fog.density = mood.thick; city.setDistrict(i, mood.water); for (const b of S.bricks) b.color.set(mood.wall); },
+    /** Districts with a star keep their lights on in the far city. */
+    setLit(stars) { lit = stars; },
     /** Clears the last run. */
     reset() {
       city.clear(); sparks.clear();
       for (const l of lampLights) { l.lamp = null; l.light.intensity = 0; }
-      cool = dark = black = flash = turn = 0; back = 1; ropeAge = 9; shake.left = 0; camX = camY = 0;
+      cool = dark = black = flash = turn = dawn = gust = 0; nod = 9; back = 1; ropeAge = 9; shake.left = 0; camX = camY = 0;
     },
     /** Reacts to what happened in one step, on the frame it happened. */
     react(event, state) {
       const { p } = state;
+      // Marrow blinks the lighthouse at good work.
+      if ((event.type === 'lamp' && state.row % 8 === 0) || event.type === 'won' || event.type === 'banish') nod = 0;
       if (event.type === 'jump') sparks.burst(6, p.x, p.y + 0.1, -p.s, { kind: 'water', spread: 1.4, up: 1.6, vz: -state.v * 0.5, life: 0.45 });
       if (event.type === 'land') { wren.land(); sparks.burst(4, p.x, p.y + 0.05, -p.s, { kind: 'water', spread: 1.6, up: 1, vz: -state.v * 0.6, life: 0.35 }); }
       if (event.type === 'throw') { wren.swing(1); sparks.burst(12, p.x + 0.4, p.y + 1.4, -p.s - 0.5, { spread: 1.2, up: 1, vz: -14, life: 0.5 }); }
@@ -143,6 +157,12 @@ export function createView(canvas, { phone = false } = {}) {
         sparks.burst(12, p.x, p.y + 0.4, -p.s, { kind: 'water', spread: 3, up: 3, vz: -state.v * 0.6 });
         sparks.burst(7, p.x, p.y + 0.4, -p.s, { kind: 'chip', spread: 2.5, up: 3, vz: -state.v * 0.6 });
       }
+      if (event.type === 'bounce') { wren.land(); sparks.burst(10, p.x, p.y + 0.1, -p.s, { kind: 'water', spread: 2.4, up: 3, vz: -state.v * 0.5 }); }
+      if (event.type === 'hurt') { kick(4, 140); sparks.burst(10, p.x, p.y + 1, -p.s, { kind: event.what === 'crate' ? 'chip' : 'dark', spread: 2.6, up: 2, vz: -state.v * 0.6 }); }
+      if (event.type === 'banish') { const n = event.at; sparks.burst(22, n.x, n.y + 1.4, -n.s, { spread: 3, up: 2.5 }); sparks.burst(14, n.x, n.y + 1.4, -n.s, { kind: 'dark', spread: 2, up: 2 }); }
+      if (event.type === 'snuff') sparks.burst(12, event.lamp.x, flameHeight(event.lamp), -event.lamp.s, { kind: 'dark', spread: 1.4, up: 1.6 });
+      if (event.type === 'skylight') sparks.burst(16, event.at.x, p.y + 0.3, -event.at.s, { spread: 1.4, up: 4, vz: -state.v * 0.5 });
+      if (event.type === 'crack') { kick(2, 200); sparks.burst(8, p.x, p.y + 0.1, -p.s, { kind: 'chip', spread: 2, up: 2, vz: -state.v * 0.6 }); }
       if (event.type === 'won') {
         kick(3, 300); city.wake(state.great.s, world + (reduced ? 0 : 0.6), 400, 0.8);
         for (let i = 0; i < 9; i++) sparks.burst(7, state.great.x + (rnd(i) - 0.5) * 16, state.great.y + 5 + rnd(i + 4) * 4, -state.great.s + rnd(i + 8) * 26, { spread: 4, up: 3, life: 1.8 });
@@ -158,8 +178,11 @@ export function createView(canvas, { phone = false } = {}) {
       flicker += dt; world += moving;
       glow.start(); smoke.start();
       city.update(state, s, world, flicker, glow, camera.position);
+      hazards.update(state, s, world, glow, smoke);
+      const slope = p.grounded ? tiltAt(state.roofs.find(o => s >= o.s0 && s <= o.s1), x) : 0;
+      gust += (state.wind - gust) * ease(4);
       const dying = state.cause === 'flame' ? 1 - clamp(ending * 2.4) : 1;
-      wren.update({ x, y, s, p, steer: running ? steer : 0, held: held && dying > 0.02, meter: state.meter * dying, v: state.v, t: world, flicker, dt: moving, still: pose === 'title' || (state.status !== 'running' && !p.rescue) });
+      wren.update({ x, y: y + slope, s, p, steer: running ? steer + gust * 0.5 : 0, held: held && dying > 0.02, meter: state.meter * dying, v: state.v, t: world, flicker, dt: moving, still: pose === 'title' || (state.status !== 'running' && !p.rescue) });
 
       // The lantern's light is the flame meter: it shrinks as the flame does.
       const at = held ? wren.flameAt() : v3.set(state.flame.x, state.flame.y, -state.flame.s), power = 0.35 + state.meter / 100 * 0.65, beat = 1 + Math.sin(flicker * 17) * 0.04 + Math.sin(flicker * 7.3) * 0.04;
@@ -193,6 +216,10 @@ export function createView(canvas, { phone = false } = {}) {
 
       for (const [i, c] of city.chimneys(state, s).slice(0, 9).entries()) for (let j = 0; j < 4; j++) { const a = (world * 0.16 + j / 4 + rnd(i)) % 1; smoke.put(c.x + a * 1.8, c.y + a * 3.4, -c.s + a * 0.8, 0.7 + a * 3, 0.1, 0.14, 0.22, 0.26 * Math.sin(a * Math.PI)); }
       if (state.cause === 'flame' && dying <= 0.02) for (let j = 0; j < 8; j++) { const a = j / 8; smoke.put(at.x + Math.sin(a * 6 + world * 2) * 0.06, at.y + a * 1.3 * clamp(ending - 0.4), at.z, 0.1 + a * 0.2, 0.5, 0.55, 0.65, 0.4 * (1 - a)); }
+      nod += moving;
+      const beam = nod < 2.4 ? 0.15 + 1.7 * (Math.sin(nod * 7.85) > 0 ? 1 : 0) : 0.35 + 0.15 * Math.sin(world), hx = LIGHTHOUSE[0] - s * 0.02, hz = -s - 142;
+      glow.put(hx, LIGHTHOUSE[1], hz, 15, 1, 0.62, 0.28, beam * 9); glow.put(hx, LIGHTHOUSE[1], hz, 4, 2.4, 1.6, 0.8, beam * 16);
+      lit.forEach((n, i) => { if (n) for (let j = 0; j < 13; j++) { const q = i * 20 + j; glow.put((i - 2) * 24 + (rnd(q) - 0.5) * 30 - s * 0.02, -7 + rnd(q + 7) * 11, -s - 143, 1.5 + rnd(q + 3), 1.6, 0.85, 0.3, 11); } });
       sparks.update(moving, glow);
       glow.done(); smoke.done();
 
@@ -210,7 +237,14 @@ export function createView(canvas, { phone = false } = {}) {
       camera.updateMatrixWorld();
 
       moonlight.target.position.set(Math.round(x), 0, -Math.round(s + 12)); moonlight.position.copy(moonlight.target.position).addScaledVector(MOON, 60).add(v3.set(-18, 26, 0));
-      sky.update(world); rain.update(world, camera.position, running ? state.v : 0);
+      rain.update(world, camera.position, running ? state.v : 0, gust);
+      // Lighting Bell Hill brings the morning.
+      const sunrise = state.won && state.districtIndex === 4;
+      dawn = sunrise ? Math.min(1, dawn + dt / (reduced ? 1 : 2.4)) : 0;
+      sky.update(world, dawn);
+      scene.fog.color.copy(night).lerp(morning, dawn);
+      moonlight.color.copy(NIGHT).lerp(DAY, dawn); moonlight.intensity = mood.moon * (1 + dawn * 0.5); fill.intensity = 1.5 + dawn * 2;
+      rain.lines.visible = dawn < 0.5;
 
       // The world cools while the flame is away, and the dark closes in from the near edge.
       cool += ((held ? 0 : 1) - cool) * ease(held ? 18 : 7);

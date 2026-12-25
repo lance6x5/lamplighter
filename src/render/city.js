@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Shapes, Pool, lathe, rod } from './shapes.js';
 import { rnd, lerp, clamp } from './surfaces.js';
+import { buildSkyline } from './skylines.js';
 
 const STREET = -13, ROW = 12, ROWS = 17, SIDE = 17, DEEP = 11;
 const HEAD = 0.75; // From the foot of a lamp's lantern to its flame.
@@ -8,12 +9,13 @@ const HEAD = 0.75; // From the foot of a lamp's lantern to its flame.
 /** Height of the flame of a lamp. Aiming, drawing and effects share it. */
 export const flameHeight = l => l.y + (l.great ? 6 : l.tall ? 4.4 : 2.9);
 
-function windowTexture() {
+function windowTexture(figure) {
   const c = document.createElement('canvas'), g = c.getContext('2d');
   c.width = 64; c.height = 96;
   const glow = g.createRadialGradient(32, 62, 4, 32, 52, 60);
   glow.addColorStop(0, '#fff'); glow.addColorStop(1, '#777');
   g.fillStyle = glow; g.fillRect(0, 0, 64, 96);
+  if (figure) { g.fillStyle = '#14100c'; g.beginPath(); g.arc(33, 46, 9, 0, 7); g.fill(); g.beginPath(); g.moveTo(14, 96); g.quadraticCurveTo(16, 60, 33, 57); g.quadraticCurveTo(50, 60, 52, 96); g.fill(); g.fillRect(48, 34, 5, 34); }
   g.fillStyle = 'rgb(0 0 0 / .45)'; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(26, 30, 5, 96); g.lineTo(0, 96); g.moveTo(64, 0); g.quadraticCurveTo(38, 30, 59, 96); g.lineTo(64, 96); g.fill();
   g.fillStyle = '#0a0a0c'; for (const [x, y, w, h] of [[0, 0, 64, 4], [0, 92, 64, 4], [0, 0, 4, 96], [60, 0, 4, 96], [30, 0, 4, 96], [0, 45, 64, 6]]) g.fillRect(x, y, w, h);
   const t = new THREE.CanvasTexture(c);
@@ -25,27 +27,32 @@ function windowTexture() {
 export function createCity(scene, S) {
   const built = new Map(), windows = [], lampFlames = new THREE.MeshBasicMaterial();
   const panes = new Pool(new THREE.PlaneGeometry(1.1, 1.75), new THREE.MeshBasicMaterial({ map: windowTexture() }), 560, { tinted: true });
-  scene.add(panes);
-  let stale = true, firstRow = null, warm = 1;
+  // Neighbors whose streets are lit wave from their windows.
+  const waving = new Pool(new THREE.PlaneGeometry(1.1, 1.75), new THREE.MeshBasicMaterial({ map: windowTexture(true), color: new THREE.Color(1.9, 1.1, 0.42) }), 24);
+  scene.add(panes, waving);
+  const black = new THREE.MeshBasicMaterial({ color: '#05070d' });
+  let stale = true, skylineOf = -1, firstRow = null;
 
   const mesh = (shapes, material) => { const m = new THREE.Mesh(shapes.build(), material); m.castShadow = m.receiveShadow = true; return m; };
 
   /** A mansard house: flat wet slate on top, steep slate at the sides, brick below. */
   function house(o) {
     const L = o.s1 - o.s0, h = o.w / 2, Y = l => lerp(o.y0, o.y1, l / L), y0 = o.y0, y1 = o.y1, top = h + 0.35, wide = h + 1.5, group = new THREE.Group(), id = o.i * 7.3 + o.s0;
-    const roof = new Shapes(), slate = new Shapes(), brick = new Shapes(), stone = new Shapes();
-    roof.quad([-h, y0, 0], [h, y0, 0], [h, y1, -L], [-h, y1, -L], [0, 1, 0]);
+    const roof = new Shapes(), slate = new Shapes(), brick = new Shapes(), stone = new Shapes(), cracks = new Shapes();
+    const lean = (o.slide ?? 0) * 0.22;
+    roof.quad([-h, y0 + lean, 0], [h, y0 - lean, 0], [h, y1 - lean, -L], [-h, y1 + lean, -L], [0, 1, 0]);
+    if (o.cracked) for (let l = 1.5, x = -h * 0.8; l < L - 1; l += 0.5) { const to = clamp(x + (rnd(id + l) - 0.42) * 2.2, -h, h), dark = 0.05 + rnd(id - l) * 0.1; cracks.quad([x - dark, y0 + 0.02, -l], [x + dark, y0 + 0.02, -l], [to + dark, y0 + 0.02, -l - 0.5], [to - dark, y0 + 0.02, -l - 0.5], [0, 1, 0]); x = Math.abs(to) > h * 0.9 ? -to * 0.6 : to; }
     for (const k of [-1, 1]) {
       slate.quad([k * wide, y0 - 3, 0], [k * wide, y1 - 3, -L], [k * top, y1, -L], [k * top, y0, 0], [k, 0.3, 0]);
       brick.quad([k * wide, STREET, 0], [k * wide, STREET, -L], [k * wide, y1 - 3, -L], [k * wide, y0 - 3, 0], [k, 0, 0]);
-      stone.beam(k * (h + 0.17), 0, y0 + 0.2, -L, y1 + 0.2, 0.34, 0.4).beam(k * wide, 0, y0 - 2.9, -L, y1 - 2.9, 0.5, 0.35);
+      stone.beam(k * (h + 0.17), 0, y0 + 0.2 - k * lean, -L, y1 + 0.2 - k * lean, 0.34, 0.4).beam(k * wide, 0, y0 - 2.9, -L, y1 - 2.9, 0.5, 0.35);
     }
     for (const [z, y, out] of [[0, y0, 1], [-L, y1, -1]]) {
       brick.quad([-wide, y - 3, z], [wide, y - 3, z], [top, y, z], [-top, y, z], [0, 0, out]).quad([-wide, STREET, z], [wide, STREET, z], [wide, y - 3, z], [-wide, y - 3, z], [0, 0, out]);
       stone.box(0, y - 0.07, z - out * 0.14, top * 2, 0.24, 0.42).box(0, y - 3, z + out * 0.06, wide * 2 + 0.3, 0.26, 0.4);
     }
     // Raised lead seams. They pass underfoot at a steady beat, which shows speed.
-    for (let l = 2.4; l < L - 1; l += 2.4) stone.box(0, Y(l) + 0.005, -l, h * 2, 0.05, 0.09);
+    if (!lean) for (let l = 2.4; l < L - 1; l += 2.4) stone.box(0, Y(l) + 0.005, -l, h * 2, 0.05, 0.09);
     for (const k of [-1, 1]) for (let l = 2.5 + rnd(id + k) * 4; l < L - 2; l += 9 + rnd(id + l) * 6) {
       const x = k * (h + 1), y = Y(l), up = 1.2 + rnd(id + l + 2) * 0.9;
       brick.box(x, y + up / 2 - 0.9, -l, 0.8, up + 1.8, 1.9);
@@ -55,6 +62,7 @@ export function createCity(scene, S) {
     }
     for (const c of [-1, 0, 1]) for (const r of [2, 5.4, 8.8]) windows.push({ key: o, x: o.x + c * 2.5, y: y0 - r, z: -o.s0 + 0.05, turn: 0, on: 0, due: Infinity, r: rnd(id + c * 3 + r) });
     group.add(mesh(roof, S.roof), mesh(slate, S.slate), mesh(brick, S.bricks[rnd(id) > 0.4 ? 0 : 1]), mesh(stone, S.stone));
+    if (o.cracked) group.add(new THREE.Mesh(cracks.build(), black));
     group.position.set(o.x, 0, -o.s0);
     return group;
   }
@@ -117,16 +125,8 @@ export function createCity(scene, S) {
   const street = new THREE.Mesh(new Shapes().quad([-60, 0, 40], [60, 0, 40], [60, 0, -220], [-60, 0, -220], [0, 1, 0]).build(), S.street);
   scene.add(street);
 
-  // Domes and spires that dissolve in fog.
-  const far = new Shapes();
-  for (let i = 0; i < 44; i++) {
-    const x = (rnd(i + 60) - 0.5) * 300, z = -rnd(i + 90) * 60, h = 14 + rnd(i) * 24;
-    if (Math.abs(x) < 16) continue;
-    far.box(x, h / 2 - 13, z, 9 + rnd(i + 7) * 10, h, 10);
-    if (i % 3 === 0) far.add(new THREE.ConeGeometry(2.6, 20, 8), x, h - 4, z);
-  }
-  far.add(new THREE.CylinderGeometry(11, 11, 22, 24), -22, 3, -10).add(new THREE.SphereGeometry(11.6, 24, 14, 0, Math.PI * 2, 0, Math.PI / 2), -22, 14, -10).add(new THREE.CylinderGeometry(2, 2.4, 6, 12), -22, 27, -10).add(new THREE.ConeGeometry(2.2, 8, 12), -22, 33, -10);
-  const skyline = new THREE.Mesh(far.build(), S.far);
+  // The far city dissolves in fog.
+  const skyline = new THREE.Mesh(new THREE.BufferGeometry(), S.far);
   skyline.frustumCulled = false;
   scene.add(skyline);
 
@@ -137,7 +137,14 @@ export function createCity(scene, S) {
       built.clear();
       windows.length = 0;
       firstRow = null;
-      warm = 1;
+    },
+    /** Changes the skyline and what lies below the roofs. */
+    setDistrict(i, water) {
+      if (i === skylineOf) return;
+      skylineOf = i;
+      skyline.geometry.dispose();
+      skyline.geometry = buildSkyline(i);
+      street.material = water ? S.water : S.street;
     },
     drop(object) { scene.remove(object); object.traverse(m => m.geometry?.dispose()); },
 
@@ -151,11 +158,16 @@ export function createCity(scene, S) {
       const keep = new Set([...state.roofs, ...state.planks]);
       for (const [o, object] of built) if (!keep.has(o)) { this.drop(object); built.delete(o); for (let i = windows.length - 1; i >= 0; i--) if (windows[i].key === o) windows.splice(i, 1); stale = true; }
       for (const o of keep) if (!built.has(o)) { const object = 'gap' in o ? house(o) : plank(o); built.set(o, object); scene.add(object); stale = true; }
+      for (const [o, object] of built) if (o.sunk) object.position.y = -o.sunk; else if (o.drop) { object.position.y = -o.drop; object.rotation.x = Math.asin(o.drop / (o.s1 - o.s0 + 1.2)); }
       const base = Math.floor((s - 24) / ROW);
       if (base !== firstRow) placeRows(base);
       if (stale) { panes.start(); for (const w of windows) w.slot = panes.put(w.x, w.y, w.z, 1, 1, 1, w.turn); stale = false; panes.instanceMatrix.needsUpdate = true; }
       for (const w of windows) { w.on += ((now > w.due) - w.on) * 0.12; const k = w.on * (0.8 + w.r); panes.tint(w.slot, 0.035 + k * 1.9, 0.055 + k * 0.95, 0.1 + k * 0.3); }
       panes.instanceColor.needsUpdate = true;
+
+      waving.start();
+      if (state.helpers.length) for (const o of state.roofs) if (o.i % 3 === 1 && o.i > 0) waving.put(o.x + (o.i % 2 ? 2.5 : -2.5), o.y0 - 2, -o.s0 + 0.09);
+      waving.done();
 
       const pools = [posts, feet, heads, glass, flames];
       for (const p of pools) p.start();

@@ -29,7 +29,7 @@ button { pointer-events: auto; min-height: 48px; min-width: 48px; padding: 8px 2
 button:active { transform: scale(.96); }
 button.main { display: inline-flex; align-items: center; gap: 8px; min-height: 56px; padding: 8px 32px 8px 24px; background: var(--fire); border-color: var(--fire); color: var(--bg); font-size: 22px; }
 button.main svg { width: 24px; height: 28px; }
-@media (hover: hover) { button:hover { background: var(--mid); } button.main:hover { background: #ffc677; } }
+@media (hover: hover) { button:hover:not(:disabled) { background: var(--mid); } button.main:hover { background: #ffc677; } }
 :focus-visible { outline: 3px solid var(--fg); outline-offset: 3px; }
 .pause { position: absolute; right: max(16px, env(safe-area-inset-right)); top: max(16px, env(safe-area-inset-top)); padding: 0; }
 .pause svg { width: 20px; height: 20px; display: block; margin: auto; }
@@ -39,7 +39,7 @@ button.main svg { width: 24px; height: 28px; }
 @media (hover: hover) and (pointer: fine) and (not (any-pointer: coarse)) { .throw { display: none; } }
 
 /* Screens */
-.screen { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: center; gap: 24px; padding: 24px 16px max(24px, env(safe-area-inset-bottom)); text-align: center; pointer-events: auto; overflow: auto; animation: in .22s var(--soft); }
+.screen { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: safe center; gap: 24px; padding: 24px 16px max(24px, env(safe-area-inset-bottom)); text-align: center; pointer-events: auto; overflow: auto; animation: in .22s var(--soft); }
 @keyframes in { from { opacity: 0; transform: translateY(8px); } }
 h1, h2 { margin: 0; font-family: Almendra, Georgia, serif; font-weight: 700; line-height: 1; text-wrap: balance; }
 .screen p { margin: 0 auto; max-width: 48ch; text-wrap: balance; }
@@ -47,6 +47,8 @@ h1, h2 { margin: 0; font-family: Almendra, Georgia, serif; font-weight: 700; lin
 .title { align-content: space-between; background: linear-gradient(rgb(11 20 34 / .5), transparent 45%, transparent 75%, rgb(11 20 34 / .7)); padding-top: 9vh; padding-bottom: max(6vh, 24px); }
 .title h1 { font-size: min(176px, 16vw, 26vh); text-shadow: 0 4px 40px var(--bg); }
 .title p { margin-top: 24px; font-weight: 700; font-size: 22px; text-shadow: 0 1px 10px var(--bg); }
+.title p + p { margin-top: 8px; font-weight: 500; }
+@media (max-width: 480px) { .title .row::before { content: ""; order: 1; width: 100%; } .title .row button:not(.main) { order: 2; } }
 
 /* Pause and settings are painted on a shop sign. */
 .sign { position: relative; display: grid; gap: 24px; justify-items: center; width: min(420px, 100%); margin-top: 48px; padding: 32px 24px; border-radius: 6px; color: var(--fg);
@@ -67,8 +69,24 @@ input[type=range] { width: 100%; height: 44px; margin: 0; }
 input[type=checkbox] { width: 24px; height: 24px; }
 .note { font-size: 16px; }
 
+/* The map of Vesper */
+.map { width: min(560px, 100%); gap: 16px; margin-top: 0; padding: 24px; }
+.map::before, .map::after { display: none; }
+.places { display: grid; gap: 4px; width: 100%; }
+.place { display: grid; grid-template-columns: 24px 1fr auto; gap: 16px; align-items: center; width: 100%; min-height: 56px; padding: 4px 16px; border-color: transparent; background: transparent; text-align: left; }
+.place > svg { width: 24px; height: 26px; }
+.place[aria-current] { border-color: var(--fire); background: rgb(11 20 34 / .5); }
+.place:disabled { cursor: default; } .place:disabled b { font-weight: 500; }
+.name b, .name small { display: block; } small { font-size: 16px; font-weight: 500; line-height: 1.2; }
+.stars { display: inline-flex; gap: 4px; } .stars svg { width: 20px; height: 20px; }
+.cloaks { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 24px; margin: 0; padding: 0; border: 0; } .cloaks legend { float: left; padding: 0; font-weight: 700; line-height: 48px; }
+.cloak { display: flex; align-items: center; gap: 8px; min-height: 48px; text-align: left; cursor: pointer; } .cloak small { display: block; }
+.cloak input { appearance: none; width: 28px; height: 28px; margin: 0; border: 2px solid var(--bg); border-radius: 50%; background: var(--cloak); box-shadow: 0 0 0 2px #8d97aa; }
+.c1 input { background: #41588a; } .c2 input { background: #c9c0ad; } .cloak input:checked { box-shadow: 0 0 0 3px var(--fire); } .cloak input:disabled { opacity: .45; }
+
 /* The street you lit */
-.over { background: linear-gradient(transparent, rgb(11 20 34 / .55) 40%, rgb(11 20 34 / .82)); align-content: end; padding-bottom: max(5vh, 24px); }
+.over .stars svg { width: 40px; height: 40px; } .prize { color: var(--fire); font-weight: 700; }
+.over { background: linear-gradient(transparent, rgb(11 20 34 / .55) 40%, rgb(11 20 34 / .82)); align-content: safe end; padding-bottom: max(5vh, 24px); }
 .over h2 { font-size: clamp(36px, 7vw, 64px); text-shadow: 0 2px 24px var(--bg); }
 .street { width: min(720px, 100%); height: auto; overflow: visible; }
 .stats { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 32px; margin: 0; font-variant-numeric: tabular-nums; }

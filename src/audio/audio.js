@@ -4,7 +4,7 @@ const note = n => D2 * 2 ** ((DORIAN[((n % 7) + 7) % 7] + 12 * Math.floor(n / 7)
 
 /** All sound, made in the browser. Nothing plays before the first key, click or touch. */
 export function createAudio() {
-  let ctx, master, ear, fx, bed, hiss, rainTone, windTone, glide, glideTone, volume = 0.7, muted = false, live = [];
+  let ctx, master, ear, fx, bed, hiss, rainTone, windTone, windGain, glide, glideTone, volume = 0.7, muted = false, live = [];
 
   function start() {
     ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -19,7 +19,7 @@ export function createAudio() {
 
     const loop = (type, hz, gain, to) => { const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); src.buffer = hiss; src.loop = true; f.type = type; f.frequency.value = hz; g.gain.value = gain; src.connect(f).connect(g).connect(to); src.start(0, Math.random()); return [f, g]; };
     [rainTone] = loop('lowpass', 7000, 0.07, bed);
-    [windTone] = loop('bandpass', 320, 0.12, bed);
+    [windTone, windGain] = loop('bandpass', 320, 0.12, bed);
     [glideTone, glide] = loop('lowpass', 400, 0, fx);
     for (const [n, level] of [[0, 0.05], [4, 0.035]]) for (const off of [-2, 2]) { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'triangle'; o.frequency.value = note(n); o.detune.value = off; g.gain.value = level; o.connect(g).connect(bed); o.start(); }
     level();
@@ -68,6 +68,13 @@ export function createAudio() {
     ember: () => glass(note(25), 0.05, 0.07),
     fall: () => { tone(D2, 0.22, 0.45, { to: 50 }); for (let i = 0; i < 4; i++) puff(500, 0.05, 0.16, { wait: 0.05 + i * 0.05 }); },
     lamp: ({ row = 1 }) => { const n = 14 + (row - 1) % 14; puff(240, 0.2, 0.34, { to: 900, type: 'lowpass' }); glass(note(n), 0.32, 0.26, 0.03); glass(note(n + 4), 0.3, 0.18, 0.1); },
+    bounce: () => { tone(note(3), 0.22, 0.4, { to: note(10) }); puff(400, 0.1, 0.24, { to: 1200 }); },
+    hurt: () => { tone(95, 0.2, 0.45, { to: 48, type: 'triangle' }); puff(420, 0.14, 0.3, { to: 120, type: 'lowpass' }); },
+    banish: () => { puff(1800, 0.45, 0.28, { to: 200 }); glass(note(23), 0.4, 0.2, 0.05); glass(note(25), 0.4, 0.16, 0.12); },
+    snuff: () => { puff(1600, 0.35, 0.3, { to: 140 }); tone(note(8), 0.4, 0.14, { to: note(4) }); },
+    bell: () => { for (const [k, g, l] of [[1, 0.3, 1.8], [2.01, 0.16, 1.2], [2.8, 0.1, 0.8], [4.1, 0.05, 0.5]]) tone(note(7) * k, l, g); },
+    skylight: () => { glass(note(18), 0.4, 0.2); glass(note(22), 0.4, 0.16, 0.08); },
+    crack: () => { puff(140, 0.7, 0.5, { to: 60, type: 'lowpass' }); for (let i = 0; i < 3; i++) puff(1400, 0.04, 0.24, { wait: i * 0.07 }); },
     expire: () => puff(500, 0.3, 0.26, { to: 120 }),
     won: () => { puff(160, 1.2, 0.4, { to: 1400, type: 'lowpass', attack: 0.2 }); [14, 16, 18, 20, 21].forEach((n, i) => glass(note(n), 0.9, 0.24, 0.1 + i * 0.14)); },
     best: () => [21, 23, 25, 27, 28].forEach((n, i) => glass(note(n), 0.7, 0.18, i * 0.14)),
@@ -85,7 +92,8 @@ export function createAudio() {
       const t = ctx.currentTime, near = Math.max(0, Math.min(1, state.hush / 6)), gliding = on && state.status === 'running' && state.p.gliding;
       bed.gain.setTargetAtTime(on ? 1 : 0, t, on ? 0.4 : 0.12);
       rainTone.frequency.setTargetAtTime(350 + 6600 * near ** 1.6, t, 0.15);
-      windTone.frequency.setTargetAtTime(220 + state.v * 22, t, 0.3);
+      windTone.frequency.setTargetAtTime(220 + state.v * 22 + Math.abs(state.wind) * 260, t, 0.3);
+      windGain.gain.setTargetAtTime(0.12 + Math.abs(state.wind) * 0.3, t, 0.2);
       glide.gain.setTargetAtTime(gliding ? 0.12 : 0, t, 0.05);
       glideTone.frequency.setTargetAtTime(400 + (state.v - 7) / 7 * 500, t, 0.1);
     },
