@@ -18,10 +18,28 @@ export function createAudio() {
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
 
     const loop = (type, hz, gain, to) => { const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); src.buffer = hiss; src.loop = true; f.type = type; f.frequency.value = hz; g.gain.value = gain; src.connect(f).connect(g).connect(to); src.start(0, Math.random()); return [f, g]; };
-    [rainTone] = loop('lowpass', 7000, 0.07, bed);
-    [windTone, windGain] = loop('bandpass', 320, 0.12, bed);
-    [glideTone, glide] = loop('lowpass', 400, 0, fx);
-    for (const [n, level] of [[0, 0.05], [4, 0.035]]) for (const off of [-2, 2]) { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'triangle'; o.frequency.value = note(n); o.detune.value = off; g.gain.value = level; o.connect(g).connect(bed); o.start(); }
+    const swell = (param, hz, depth) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = hz; g.gain.value = depth; o.connect(g).connect(param); o.start(); };
+    // Rain has no pitch: each drop is a tiny burst of dulled noise, over soft pink noise. Pure tones here sound like beeps, white noise like static.
+    const rain = (seconds, perSecond, wash) => {
+      const rate = ctx.sampleRate, size = Math.floor(rate * seconds), edge = Math.floor(rate * 0.2), b = ctx.createBuffer(2, size, rate), s = ctx.createBufferSource();
+      for (let c = 0; c < 2; c++) {
+        const out = b.getChannelData(c); let b0 = 0, b1 = 0, b2 = 0;
+        const pink = Float32Array.from({ length: size + edge }, () => { const w = Math.random() * 2 - 1; b0 = 0.99765 * b0 + w * 0.099046; b1 = 0.963 * b1 + w * 0.2965164; b2 = 0.57 * b2 + w * 1.0526913; return (b0 + b1 + b2 + w * 0.1848) * 0.2 * wash; });
+        for (let i = 0; i < size; i++) { const k = Math.min(1, i / edge); out[i] = pink[i] * k + (k < 1 ? pink[size + i] * (1 - k) : 0); } // the end runs smoothly into the start
+        for (let n = 0; n < perSecond * seconds; n++) {
+          const from = Math.floor(Math.random() * size), ring = 0.002 + Math.random() * 0.006, loud = 0.08 + 0.92 * Math.random() ** 5, dull = 1 - Math.exp(-2 * Math.PI * (500 + Math.random() * 2200) / rate); let y = 0, z = 0;
+          for (let k = 0, end = Math.floor(ring * 6 * rate); k < end; k++) { const t = k / rate; y += dull * (Math.random() * 2 - 1 - y); z += dull * (y - z); out[(from + k) % size] += z * 2.2 * loud * Math.min(1, t / 0.0008) * Math.exp(-t / ring); }
+        }
+      }
+      s.buffer = b; s.loop = true; return s;
+    };
+    rainTone = ctx.createBiquadFilter(); rainTone.type = 'lowpass'; rainTone.Q.value = 0.3; rainTone.frequency.value = 5000;
+    const rainGain = ctx.createGain(), fall = rain(9, 90, 0.1); rainGain.gain.value = 0.42; fall.connect(rainTone).connect(rainGain).connect(bed); fall.start(); swell(rainGain.gain, 0.09, 0.084);
+    [windTone, windGain] = loop('bandpass', 230, 0.05, bed); swell(windGain.gain, 0.11, 0.02);
+    glide = ctx.createGain(); glide.gain.value = 0; glide.connect(fx);
+    [glideTone] = loop('lowpass', 400, 0.7, glide);
+    // Quiet low notes, each swelling at its own pace.
+    for (const [n, level, pace] of [[0, 0.045, 0.05], [4, 0.026, 0.07], [7, 0.014, 0.09]]) for (const off of [-2, 2]) { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'triangle'; o.frequency.value = note(n); o.detune.value = off; g.gain.value = level; swell(g.gain, pace, level * 0.4); o.connect(g).connect(bed); o.start(); }
     level();
   }
   const level = () => { if (ctx) master.gain.setTargetAtTime(muted ? 0 : volume * volume * 1.4, ctx.currentTime, 0.03); };
@@ -56,14 +74,15 @@ export function createAudio() {
     src.buffer = hiss; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(hz, at); f.frequency.exponentialRampToValueAtTime(to, at + length);
     src.connect(f).connect(voice(src, at, length, gain, attack));
   }
-  const glass = (hz, length, gain, wait = 0) => { tone(hz, length, gain, { wait }); tone(hz * 2.7, length * 0.6, gain * 0.35, { wait }); };
+  // A soft wooden-bar note, an octave down: a bare high sine is a beep.
+  const glass = (hz, length, gain, wait = 0) => { tone(hz / 2, length * 1.5 + 0.08, gain * 0.9, { wait, attack: 0.008 }); tone(hz * 1.97, 0.05, gain * 0.1, { wait }); puff(900, 0.03, gain * 0.25, { to: 400, type: 'lowpass', wait }); };
   const vary = k => 1 + (Math.random() - 0.5) * 2 * k;
 
   const sounds = {
     click: () => glass(note(21), 0.06, 0.18),
-    jump: () => puff(600 * vary(0.06), 0.09, 0.3, { to: 260 }),
+    jump: () => puff(620 * vary(0.08), 0.12, 0.2, { to: 240, type: 'lowpass', attack: 0.02 }),
     land: () => puff(300 * vary(0.1), 0.07, 0.16, { to: 140, type: 'lowpass' }),
-    throw: ({ far = 0.5 }) => puff(900, 0.2 + far * 0.08, 0.42, { to: 300, q: 0.8 }),
+    throw: ({ far = 0.5 }) => puff(1000, 0.24 + far * 0.08, 0.26, { to: 260, type: 'lowpass', attack: 0.04 }),
     catch: () => { glass(note(18), 0.18, 0.26); puff(700, 0.16, 0.16, { to: 1400 }); },
     ember: () => glass(note(25), 0.05, 0.07),
     fall: () => { tone(D2, 0.22, 0.45, { to: 50 }); for (let i = 0; i < 4; i++) puff(500, 0.05, 0.16, { wait: 0.05 + i * 0.05 }); },
@@ -86,14 +105,14 @@ export function createAudio() {
     unlock() { try { if (!ctx) start(); if (ctx.state !== 'running' && ctx.state !== 'closed') ctx.resume().catch(() => {}); } catch { ctx = null; } },
     /** Plays a sound by name. Unknown names are ignored. */
     play(name, options = {}) { if (ctx?.state === 'running') sounds[name]?.(options); },
-    /** Follows the run: rain loses its high end as the dark nears, and the cloak hums in a glide. */
+    /** Follows the run: rain turns dull as the dark nears, and the cloak hums in a glide. */
     follow(state, on) {
       if (!ctx) return;
       const t = ctx.currentTime, near = Math.max(0, Math.min(1, state.hush / 6)), gliding = on && state.status === 'running' && state.p.gliding;
       bed.gain.setTargetAtTime(on ? 1 : 0, t, on ? 0.4 : 0.12);
-      rainTone.frequency.setTargetAtTime(350 + 6600 * near ** 1.6, t, 0.15);
-      windTone.frequency.setTargetAtTime(220 + state.v * 22 + Math.abs(state.wind) * 260, t, 0.3);
-      windGain.gain.setTargetAtTime(0.12 + Math.abs(state.wind) * 0.3, t, 0.2);
+      rainTone.frequency.setTargetAtTime(300 + 4700 * near ** 1.6, t, 0.15);
+      windTone.frequency.setTargetAtTime(160 + state.v * 8 + Math.abs(state.wind) * 170, t, 0.3);
+      windGain.gain.setTargetAtTime(0.05 + Math.abs(state.wind) * 0.15, t, 0.2);
       glide.gain.setTargetAtTime(gliding ? 0.12 : 0, t, 0.05);
       glideTone.frequency.setTargetAtTime(400 + (state.v - 7) / 7 * 500, t, 0.1);
     },
