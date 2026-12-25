@@ -94,3 +94,6 @@ input[type=checkbox] { width: 24px; height: 24px; }
 .stats .new dd { color: var(--fire); }
 @media (max-height: 480px) { .screen { gap: 8px; } .sign { margin-top: 0; padding: 16px 24px; gap: 8px; width: min(640px, 100%); } .sign::before, .sign::after { display: none; } .sign h2 { font-size: 32px; } }
 .calm .screen { animation: none; } .calm button { transition: none; }
+/* A phone held sideways. */
+@media (max-height: 480px) { .title { padding-top: 16px; } .title p { margin-top: 0; font-size: 18px; } .title p + p { margin-top: 0; } .title h1 { font-size: min(16vw, 22vh); } }
+@media (max-height: 480px) and (min-width: 700px) { .map { width: min(800px, 100%); padding: 16px; } .places { grid-template-columns: 1fr 1fr; gap: 4px 16px; } .map h2 { display: none; } }

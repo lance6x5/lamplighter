@@ -39,6 +39,7 @@ browsers block JavaScript modules on `file://`. The protocol option stops droppe
 | `tests/balance.py` | Scripted players' win rates per district; prints numbers, judges nothing |
 | `tests/smoke.py` | Playwright: start, play, pause, retry |
 | `production/qa/evidence/` | Screenshots kept from QA runs |
+| `README.md` | How to play, controls and licenses |
 | `docs/` | GDD, art direction, audio spec, roadmap |
 
 Create each folder when it is first needed.

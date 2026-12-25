@@ -1,4 +1,4 @@
-"""Plays the game in a headless browser: start, play, pause, retry. Usage: python tests/smoke.py [desktop|phone]"""
+"""Plays the game in a headless browser: start, play, pause, retry. Usage: python tests/smoke.py [desktop|phone]. Set RELEASE=1 to test it as a web host would serve it."""
 import pathlib, sys
 from serve import serve, ROOT
 from playwright.sync_api import sync_playwright
@@ -39,6 +39,8 @@ with serve() as url, sync_playwright() as pw:
         errors = []
         page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
         page.on("pageerror", lambda e: errors.append(str(e)))
+        page.on("response", lambda r: errors.append(f"{r.status} {r.url}") if r.status >= 400 else None)
+        page.on("request", lambda r: errors.append(f"outside request {r.url}") if not r.url.startswith((url.rsplit(":", 1)[0], "data:", "blob:")) else None)
         page.goto(f"{url}/?seed=7")
         page.wait_for_selector("button.main")
         shot(page, f"{label}-title"); check(f"{label}: title canvas drawn", *drawn(page))

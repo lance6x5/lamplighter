@@ -164,7 +164,7 @@ try {
   requestAnimationFrame(frame);
 } catch (error) {
   console.error(error);
-  root.textContent = 'Lamplighter needs WebGL, which this browser has turned off.';
+  root.textContent = 'Lamplighter could not start. It needs WebGL 2, which may be turned off in this browser.';
 }
 
 try { sessionStorage.removeItem('loadTries'); } catch { /* Blocked storage: nothing to clear. */ }

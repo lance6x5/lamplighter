@@ -83,7 +83,7 @@ with serve() as url, sync_playwright() as pw:
         check("Escape leaves the map", page.locator("h1").is_visible())
         page.get_by_text("Map", exact=True).click(); page.set_viewport_size({"width": 780, "height": 360}); page.wait_for_timeout(300)
         page.evaluate("document.querySelector('.screen').scrollTop = 0")
-        check("a low screen can scroll to the top of the map", page.evaluate("document.querySelector('.map h2').getBoundingClientRect().top >= 0 && document.querySelector('.screen').scrollHeight > innerHeight"))
+        check("a low screen can scroll to the top of the map", page.evaluate("document.querySelector('.map p').getBoundingClientRect().top >= 0 && document.querySelector('.screen').scrollHeight > innerHeight"))
         page.set_viewport_size({"width": 960, "height": 600}); page.keyboard.press("Escape"); page.wait_for_timeout(100)
         page.locator("button.main").click()
         for district in range(1, 6):

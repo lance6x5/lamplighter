@@ -39,10 +39,10 @@ Finish a phase before starting the next. Gates A-D are defined in the hub's
 
 ## 5. QA, Playwright Smoke Test, Unslop Pass & Release
 
-- [ ] Smoke test passes on the release build, with zero console errors (Gate D)
-- [ ] Gates A, B and C re-checked on the release build
-- [ ] `/unslop` on all text, `/ui-rules` on all screens, `/simplify` on code
-- [ ] Holds 60 FPS on a mid-range phone
-- [ ] Works from a subpath; font and asset licenses recorded
+- [x] Smoke test passes on the release build, with zero console errors (Gate D)
+- [ ] Gates A, B and C re-checked on the release build: B and C checked from screenshots; not checked: difficulty with a person (A), the sound by ear (C)
+- [x] `/unslop` on all text, `/ui-rules` on all screens, `/simplify` on code
+- [ ] Holds 60 FPS on a mid-range phone: not checked on a phone; 61 FPS in a phone-size window with the processor slowed 4x
+- [x] Works from a subpath; font and asset licenses recorded
 - [ ] **Approved for release** on [date]
 - [ ] Deployed; live URL tested and added to `CLAUDE.md`
