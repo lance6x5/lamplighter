@@ -1,6 +1,6 @@
 # Lamplighter: Roadmap
 
-**Current phase**: 3
+**Current phase**: 4
 
 Finish a phase before starting the next. Gates A-D are defined in the hub's
 `CLAUDE.md`. Only the user ticks an **Approved** line, by saying so in chat.
@@ -28,7 +28,7 @@ Finish a phase before starting the next. Gates A-D are defined in the hub's
 - [x] Title, pause, settings and game over in the game's visual style (Gate C)
 - [x] Every item in the juice checklist present; reduced motion works (Gate C)
 - [x] Smoke test passes; desktop and narrow screenshots inspected (Gate D)
-- [ ] **Approved** on [date]
+- [x] **Approved** on 2026-12-24
 
 ## 4. Full Content & Balancing
 

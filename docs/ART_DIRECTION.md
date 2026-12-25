@@ -2,7 +2,7 @@
 
 **Status**: Approved 2026-12-24
 
-**Changed in Phase 3, waiting for the user's OK:**
+**Changed in Phase 3, approved 2026-12-24:**
 
 - No focus-blur pass. The approved mockup did not use it, and it costs phones the most.
 - The houses you run on have flat slate tops with steep slate sides, so the safe surface is always clear.
