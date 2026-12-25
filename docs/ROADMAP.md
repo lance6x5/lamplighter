@@ -1,6 +1,6 @@
 # Lamplighter: Roadmap
 
-**Current phase**: 2
+**Current phase**: 3
 
 Finish a phase before starting the next. Gates A-D are defined in the hub's
 `CLAUDE.md`. Only the user ticks an **Approved** line, by saying so in chat.
@@ -15,11 +15,11 @@ Finish a phase before starting the next. Gates A-D are defined in the hub's
 ## 2. Graybox Core Loop
 
 - [x] Core loop playable from start to loss to retry, with plain shapes
-- [ ] Controls feel immediate; buffer and hitbox values tuned by play (Gate A)
+- [x] Controls feel immediate; buffer and hitbox values tuned by play (Gate A)
 - [x] Fixed timestep or clamped `dt`; simulation separate from rendering, audio and input (Gate D)
 - [x] `tests/smoke.py` passes: start, play, pause, retry
-- [ ] It is fun without art. If not, change the design before going on
-- [ ] **Approved** on [date]
+- [x] It is fun without art. If not, change the design before going on
+- [x] **Approved** on 2026-12-24
 
 ## 3. Vertical Slice
 

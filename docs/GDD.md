@@ -2,7 +2,7 @@
 
 **Status**: Approved 2026-12-24
 
-**Changed since approval, to be judged in play:** tall lamps only a throw can light; the 3 s flame wait starts on landing; score is earned per lamp; lighting a lamp never ends a run; a Throw button replaces the upward swipe; ember supply is set; lamps passed during a rescue are not counted.
+**Changed in Phase 2, approved 2026-12-24:** tall lamps only a throw can light; the 3 s flame wait starts on landing; score is earned per lamp; lighting a lamp never ends a run; a Throw button replaces the upward swipe; ember supply is set; lamps passed during a rescue are not counted.
 
 Gate A: no gameplay code until this is approved.
 
